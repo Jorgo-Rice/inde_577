@@ -110,6 +110,24 @@ def validate_waze_frame(frame: pd.DataFrame) -> None:
         raise ValueError("drives cannot exceed sessions")
 
 
+def features_from_usage(frame: pd.DataFrame) -> pd.DataFrame:
+    """Turn raw usage columns plus ``device`` into the model's feature columns.
+
+    This is the encoding used at training time, exposed for scoring new
+    users (the API and the app), so both paths build features identically.
+    """
+
+    missing = (set(USAGE_COLUMNS) | {"device"}) - set(frame.columns)
+    if missing:
+        raise ValueError(f"missing usage columns: {sorted(missing)}")
+    unknown = set(frame["device"].unique()) - set(DEVICE_VALUES)
+    if unknown:
+        raise ValueError(f"Unknown devices: {sorted(map(str, unknown))}")
+    features = frame.loc[:, list(USAGE_COLUMNS)].astype(float)
+    features["is_iphone"] = (frame["device"] == "iPhone").astype(int)
+    return features.loc[:, list(FEATURE_COLUMNS)]
+
+
 def prepare_waze_observations(
     frame: pd.DataFrame,
 ) -> tuple[pd.DataFrame, WazeDataReport]:

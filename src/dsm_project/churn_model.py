@@ -13,25 +13,34 @@ the sealed test set was opened:
 :func:`train_churn_model` fits the model on the development users, scores the
 sealed test users once through the shared evaluation boundary, and writes a
 model bundle whose metadata records the version, threshold policy, test
-results, data checksum, and source revision. The service (milestone 6)
-loads this bundle.
+results, data checksum, and source revision. The bundle also holds the
+behavior segmenter (fitted on the same development users) and the range of
+each usage input seen in training, so a served score comes with the user's
+segment and a warning when an input lies outside what the model has seen.
+
+:func:`load_churn_scorer` loads a bundle for scoring new users; the API and
+the app both score through it.
 """
 
 from __future__ import annotations
 
 import subprocess
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
+import joblib
 import numpy as np
+import pandas as pd
 from sklearn.metrics import average_precision_score, log_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from dsm_project.algorithms.student.logistic import SoftmaxRegression
-from dsm_project.artifacts import save_bundle
+from dsm_project.artifacts import load_bundle, save_bundle
 from dsm_project.config import load_config
 from dsm_project.data import load_project_dataset
+from dsm_project.data.waze import FEATURE_COLUMNS, USAGE_COLUMNS, features_from_usage
 from dsm_project.evaluation import (
     OutreachEconomics,
     ThresholdedClassifier,
@@ -39,13 +48,18 @@ from dsm_project.evaluation import (
     expected_outreach_value,
     precision_recall_at,
 )
-from dsm_project.experiments import evaluate_supervised_estimator
+from dsm_project.experiments import (
+    evaluate_supervised_estimator,
+    split_supervised_task,
+)
+from dsm_project.segments import UserSegmenter
 
 MODEL_NAME = "student-softmax-churn"
 MODEL_VERSION = "1.0.0"
 DEFAULT_ECONOMICS = OutreachEconomics(
     cost_per_contact=0.5, value_per_saved_user=10.0, save_rate=0.2
 )
+SEGMENTER_FILE = "segmenter.joblib"
 
 
 def build_churn_estimator(threshold: float) -> ThresholdedClassifier:
@@ -90,7 +104,7 @@ def train_churn_model(
         dataset,
         config,
         task_name="classification",
-        estimator_name=f"{MODEL_NAME}:{MODEL_VERSION}",
+        estimator_name=MODEL_NAME,
         estimator=build_churn_estimator(threshold),
     )
     observed = np.asarray(result.observed)
@@ -108,6 +122,10 @@ def train_churn_model(
             observed, probability, threshold, economics
         ),
     }
+    development = split_supervised_task(
+        dataset, config, task_name="classification"
+    ).train_features
+    segmenter = UserSegmenter(3, random_state=438).fit(development)
     extra = {
         "model_version": MODEL_VERSION,
         "decision_threshold": threshold,
@@ -117,5 +135,92 @@ def train_churn_model(
         "data_sha256": str(config.dataset.get("sha256", "")) or None,
         "source_revision": _source_revision(),
         "selection_record": "notebooks/08-waze-churn-model-selection.ipynb",
+        "segmenter": {
+            "file": SEGMENTER_FILE,
+            "segments": list(segmenter.segment_names_),
+            "fitted_on": "development users, without churn labels",
+        },
+        "input_ranges": {
+            column: [float(development[column].min()), float(development[column].max())]
+            for column in USAGE_COLUMNS
+        },
     }
-    return save_bundle(result, dataset, config, output_directory, extra_metadata=extra)
+    directory = save_bundle(
+        result, dataset, config, output_directory, extra_metadata=extra
+    )
+    joblib.dump(segmenter, directory / SEGMENTER_FILE)
+    return directory
+
+
+@dataclass(frozen=True)
+class ChurnScorer:
+    """A loaded churn bundle that scores new users.
+
+    :meth:`score` takes raw usage (the ten usage columns plus ``device``) and
+    returns, per user, the churn probability, the outreach flag at the frozen
+    threshold, the behavior segment, and the inputs that fall outside the
+    range seen in training (input monitoring).
+    """
+
+    estimator: Any
+    segmenter: UserSegmenter
+    metadata: dict[str, Any]
+
+    @property
+    def model_name(self) -> str:
+        return str(self.metadata["model_name"])
+
+    @property
+    def model_version(self) -> str:
+        return str(self.metadata["model_version"])
+
+    @property
+    def decision_threshold(self) -> float:
+        return float(self.metadata["decision_threshold"])
+
+    def out_of_range(self, usage: pd.DataFrame) -> list[list[str]]:
+        """Usage inputs outside the training range, listed per user."""
+
+        ranges = self.metadata["input_ranges"]
+        outside = pd.DataFrame(
+            {
+                column: (usage[column] < low) | (usage[column] > high)
+                for column, (low, high) in ranges.items()
+            },
+            index=usage.index,
+        )
+        return [list(outside.columns[row]) for row in outside.to_numpy()]
+
+    def score(self, usage: pd.DataFrame) -> pd.DataFrame:
+        """Score users; one output row per input row, in the same order."""
+
+        features = features_from_usage(usage)
+        probability = self.estimator.predict_proba(features)[:, 1]
+        return pd.DataFrame(
+            {
+                "churn_probability": probability,
+                "flagged_for_outreach": self.estimator.predict(features).astype(bool),
+                "segment": self.segmenter.predict(usage).to_numpy(),
+                "out_of_range": self.out_of_range(usage),
+            },
+            index=usage.index,
+        )
+
+
+def load_churn_scorer(directory: str | Path) -> ChurnScorer:
+    """Load a bundle written by :func:`train_churn_model` and check its contract."""
+
+    bundle = load_bundle(directory)
+    metadata = bundle.metadata
+    missing = {
+        "model_version",
+        "decision_threshold",
+        "segmenter",
+        "input_ranges",
+    } - set(metadata)
+    if missing:
+        raise ValueError(f"Not a churn model bundle; missing: {sorted(missing)}")
+    if tuple(metadata["feature_names"]) != FEATURE_COLUMNS:
+        raise ValueError("Bundle features do not match the Waze feature contract")
+    segmenter = joblib.load(Path(directory) / metadata["segmenter"]["file"])
+    return ChurnScorer(bundle.estimator, segmenter, metadata)
