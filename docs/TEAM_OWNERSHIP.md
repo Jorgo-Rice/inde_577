@@ -16,6 +16,7 @@ inherited from the template and credited to the course.
 | --- | --- | --- | --- |
 | Classification algorithms | `SoftmaxRegression`, `KNearestNeighborsClassifier`, `cross_entropy_objective`, `pairwise_distances` | `tests/test_student_algorithms.py` | `notebooks/01-wine-cultivar-softmax-vs-knn.ipynb` |
 | Evaluation boundary | `split_supervised_task`, `bootstrap_metric_interval`, `choose_threshold`, `ThresholdedClassifier` | `tests/test_evaluation_and_split.py`, `tests/test_thresholds.py` | notebooks 01, 02 |
+| Churn scoring API and prediction log | `create_churn_app`, `ChurnScorer`, `load_churn_scorer`, `features_from_usage`, `PredictionLog`, `dsm-project serve-churn` | `tests/test_churn_service.py`, `scripts/smoke_test.py` | — |
 | Model selection and promotion | `churn_model.py`, `OutreachEconomics`, `calibration_table`, `brier_score`, `scripts/train_churn_model.py` | `tests/test_decisions.py`, `tests/test_churn_model.py` | notebook 08 |
 | SVM and neural network | `LinearSVM`, `hinge_objective`, `NeuralNetworkClassifier`, `loss_and_gradients` | `tests/test_svm_neural_network.py` | notebook 07 |
 | Unsupervised segmentation | `KMeans`, `PCA`, `UserSegmenter` | `tests/test_unsupervised.py`, `tests/test_segments.py` | notebook 06 |

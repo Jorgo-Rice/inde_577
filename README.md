@@ -15,7 +15,7 @@ algorithms implemented from scratch as a tested Python package
 sealed test set, baselines, and uncertainty, served through a small
 reproducible system (versioned artifact, API, logs, CI).
 
-## Status - milestones 1 to 5 done (every course model family covered, model promoted)
+## Status - milestones 1 to 5 done, product under way (model served through an API)
 
 | Area | State |
 | --- | --- |
@@ -26,7 +26,8 @@ reproducible system (versioned artifact, API, logs, CI).
 | Features and charts | `WazeFeatureBuilder` (13 engineered behavior features from my earlier analysis) and shared seaborn helpers in `dsm_project.visualization` (one theme, churn rates with 95% intervals) |
 | Tests | Analytic cases, gradient checks, failure modes, differential tests against scikit-learn, data-boundary tests |
 | Case studies | [02 — Waze churn: softmax vs k-NN](notebooks/02-waze-churn-softmax-vs-knn.ipynb); [03 — decision tree](notebooks/03-waze-churn-decision-tree.ipynb); [04 — ensembles](notebooks/04-waze-churn-ensembles.ipynb); [05 — engineered features](notebooks/05-waze-engineered-features.ipynb); [06 — user segments](notebooks/06-waze-user-segments.ipynb); [07 — SVM and neural network](notebooks/07-waze-churn-svm-neural-network.ipynb); [08 — model selection](notebooks/08-waze-churn-model-selection.ipynb); [01 — wine](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb) (algorithm verification on clean data) |
-| Next | Serve the promoted model through the API with SQLite prediction logs, and a refreshed Streamlit app |
+| Churn API | `dsm-project serve-churn`: scores users with the promoted model (churn probability, outreach flag, behavior segment, out-of-range inputs) and writes every score to a SQLite prediction log with monitoring endpoints |
+| Next | A refreshed Streamlit app on top of the API |
 
 ### Headline result: the promoted model (sealed test set, 3,575 users)
 
@@ -114,6 +115,21 @@ uv run python scripts/setup_project.py   # installs the "DSM Project" kernel
 uv run pytest -q                         # unit, differential, and notebook tests
 uv run ruff check src tests scripts
 uv run python scripts/train_churn_model.py   # rebuild the promoted model bundle (needs the CSV)
+uv run dsm-project serve-churn               # serve it at http://127.0.0.1:8000 (docs at /docs)
+```
+
+Scoring a user (the response includes the model version, churn probability,
+outreach flag at the 0.25 threshold, segment, and any inputs outside the
+training range; every score is logged to `artifacts/predictions.sqlite`):
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/score -H 'content-type: application/json' -d '{
+  "users": [{"user_id": "demo-1", "sessions": 5, "drives": 4, "total_sessions": 40,
+             "n_days_after_onboarding": 300, "total_navigations_fav1": 10,
+             "total_navigations_fav2": 0, "driven_km_drives": 900,
+             "duration_minutes_drives": 600, "activity_days": 3, "driving_days": 2,
+             "device": "Android"}]}'
+curl -s http://127.0.0.1:8000/monitoring/summary
 ```
 
 Open the notebook in VS Code or Jupyter and select the **DSM Project** kernel.
@@ -145,7 +161,9 @@ probabilities = model.predict_proba(X_test)
 | `src/dsm_project/algorithms/registry.py` | The registry that connects student code to experiments |
 | `src/dsm_project/experiments/` | Shared split and evaluation boundary, scikit-learn reference models |
 | `src/dsm_project/evaluation/` | Bootstrap uncertainty, threshold selection, comparison tables |
-| `src/dsm_project/churn_model.py` | The promoted model, its decision threshold, and training |
+| `src/dsm_project/churn_model.py` | The promoted model, its decision threshold, training, and `ChurnScorer` for new users |
+| `src/dsm_project/service/churn.py` | Churn-risk API (`/score`, `/model`, `/monitoring/…`) |
+| `src/dsm_project/monitoring/prediction_log.py` | SQLite prediction log and monitoring summary |
 | `scripts/train_churn_model.py` | Rebuilds the versioned model bundle in `artifacts/` |
 | `configs/waze.toml` | Project configuration: data path and checksum, tasks, split seed |
 | `configs/waze_fixture.toml` | Same configuration pointed at the CI fixture |
@@ -171,9 +189,10 @@ probabilities = model.predict_proba(X_test)
    linear baseline once set up for imbalance; every family meets the same
    ceiling.
 6. ~~Model selection (lecture 16)~~ done: softmax regression promoted as
-   `student-softmax-churn` 1.0.0 with a cost-based threshold; next, serve it
-   through the API with input monitoring (lecture 17).
-7. A refreshed version of my Streamlit churn app on top of the promoted model.
+   `student-softmax-churn` 1.0.0 with a cost-based threshold.
+7. Churn scoring product: ~~API with SQLite prediction logs and input
+   monitoring~~ done; next, a refreshed version of my Streamlit churn app on
+   top of it.
 8. Model card, operations plan, tagged release, and presentation.
 
 See [`ASSIGNMENT.md`](ASSIGNMENT.md), [`MILESTONES.md`](MILESTONES.md), and
