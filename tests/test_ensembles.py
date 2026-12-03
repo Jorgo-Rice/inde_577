@@ -89,6 +89,21 @@ def test_regression_tree_agrees_with_trusted_tree(parameters) -> None:
         )
 
 
+def test_regression_tree_is_reproducible_under_feature_sampling() -> None:
+    rng = np.random.default_rng(3)
+    features = rng.normal(size=(200, 6))
+    targets = features[:, 0] - 2 * features[:, 3] + rng.normal(size=200)
+    grow = lambda seed: RegressionTree(  # noqa: E731
+        max_depth=5, max_features=2, random_state=seed
+    ).fit(features, targets)
+
+    np.testing.assert_array_equal(grow(1).predict(features), grow(1).predict(features))
+    assert grow(1).predict(features).shape == (200,)
+    assert not np.array_equal(grow(1).tree_["feature"], grow(2).tree_["feature"])
+    with pytest.raises(RuntimeError, match="fit must be called"):
+        RegressionTree().predict(features)
+
+
 def test_regression_tree_rejects_bad_targets_and_weights() -> None:
     tree = RegressionTree()
     with pytest.raises(ValueError, match="one value per observation"):
