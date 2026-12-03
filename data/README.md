@@ -1,17 +1,21 @@
-# Data boundary
+# Data
 
-`data/local/` is ignored by Git and is the default location for student-supplied
-files. Do not weaken this rule to make a notebook convenient.
+Raw data files are **not committed**. `data/local/` is ignored by Git; each
+dataset is placed there by a documented step, and its loader verifies a
+SHA-256 checksum. `data/fixtures/` holds small constructed files (generated,
+not sampled) that let CI run every data path without the real files.
 
-The untouched template uses the Wine Recognition dataset packaged with
-scikit-learn. The original data are credited to the UCI Machine Learning
-Repository and described in scikit-learn's dataset documentation. The template
-loads them without network access; it does not redistribute a second raw copy.
+| Dataset | Used for | How to get it | License | Card |
+| --- | --- | --- | --- | --- |
+| Waze user churn (synthetic) | Main project: churn risk, segments (notebooks 02–08) | Download the Waze churn dataset from Kaggle and save it as `data/local/waze_dataset.csv` | Public Kaggle dataset; use approved by the instructor | [`docs/DATASET_CARD.md`](../docs/DATASET_CARD.md) |
+| California housing (1990 census) | Linear regression and regression trees (notebook 09) | `uv run python scripts/download_california_housing.py` | Public census statistics via StatLib and scikit-learn | [`docs/DATASET_CARD_CALIFORNIA.md`](../docs/DATASET_CARD_CALIFORNIA.md) |
+| Wine recognition | Algorithm verification on clean data (notebook 01) | Bundled with scikit-learn; nothing to download | CC BY 4.0 (UCI) | [`configs/project.toml`](../configs/project.toml) |
 
-`data/fixtures/` is reserved for small, public, CI-safe records. A project fixture
-must preserve the relevant schema and failure cases without exposing private or
-restricted observations. Document whether a fixture is sampled, deidentified,
-aggregated, or constructed.
+| Fixture | Built by | Mirrors |
+| --- | --- | --- |
+| `fixtures/waze_fixture.csv` | `scripts/build_waze_fixture.py` | Waze schema, unlabeled rows, implausible values |
+| `fixtures/california_fixture.csv` | `scripts/build_california_fixture.py` | California schema, top-coded values, extreme occupancy |
 
-Every project must complete `docs/DATASET_CARD.md` and provide a repeatable
-ingestion or authorized-access procedure.
+Notebooks that need a real file declare it in their metadata
+(`dsm_project.requires_local_data`); CI skips running those, and a machine
+with the file runs them in full.

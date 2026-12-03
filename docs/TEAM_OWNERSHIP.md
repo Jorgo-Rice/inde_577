@@ -23,6 +23,7 @@ inherited from the template and credited to the course.
 | Engineered features and charts | `WazeFeatureBuilder`, `engineer_features`, seaborn helpers in `visualization.py` | `tests/test_features.py`, `tests/test_visualization.py` | notebook 05 (and charts in 02–04) |
 | Ensembles | `RandomForest`, `GradientBoostingBinaryClassifier`, `RegressionTree`, `best_regression_split` | `tests/test_ensembles.py` | notebook 04 |
 | Decision tree | `ClassificationTree`, `best_split`, `gini_impurity`, `entropy_impurity` | `tests/test_trees.py` | notebook 03 |
+| Regression case study | `LinearRegression`, `ridge_objective`, `RegressionTree` (on regression), `CaliforniaHousingAdapter`, `engineer_housing_features`, `haversine_km` | `tests/test_linear_regression.py`, `tests/test_california_data.py`, regression-tree tests in `tests/test_ensembles.py` | notebook 09 |
 | Waze data boundary | `WazeChurnAdapter`, `validate_waze_frame`, `prepare_waze_observations` | `tests/test_waze_data.py` | notebook 02 |
 
 ## Integration and conflict history
