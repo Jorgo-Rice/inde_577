@@ -12,7 +12,7 @@ prompts or emails).
 - Which behaviors are associated with churn risk, to inform hypotheses for
   product experiments.
 - Which behavioral segments exist and how their churn rates differ
-  (unsupervised task, planned).
+  (unsupervised task; each scored user is assigned a segment).
 
 **Decisions it must not automate.**
 
@@ -70,9 +70,9 @@ Details are in [`DATASET_CARD.md`](DATASET_CARD.md).
 | --- | --- |
 | Data boundary | `WazeChurnAdapter` (`configs/waze.toml`), checksum-verified |
 | Training | `scripts/train_churn_model.py` (fits on development users, scores the sealed test set once) |
-| Artifact | `artifacts/student-softmax-churn-1.0.0/`: model plus metadata (threshold policy, test metrics, data checksum, source revision) |
-| API | Template FastAPI service; churn-risk endpoint planned |
-| Monitoring | Template structured logs; input-range checks planned |
+| Artifact | `artifacts/student-softmax-churn-1.0.0/`: model, behavior segmenter, and metadata (threshold policy, test metrics, data checksum, source revision, training input ranges) |
+| API | `dsm-project serve-churn`: `POST /score` validates up to 1,000 users' usage and returns churn probability, outreach flag, segment, and out-of-range inputs, with model name and version; `GET /health`, `GET /model` |
+| Monitoring | Every score is written to a SQLite prediction log before it is returned (`artifacts/predictions.sqlite`); `GET /monitoring/summary` (volume, flag rate, segment mix, model versions, out-of-range inputs) and `GET /monitoring/recent` |
 | Rollback | Previous artifact version (planned with promotion) |
 
 ## Responsible-use boundary
@@ -81,6 +81,9 @@ Details are in [`DATASET_CARD.md`](DATASET_CARD.md).
   they are not judgments about individual users.
 - The data are synthetic. Nothing here is evidence about real Waze users.
 - No personal identifiers are used; the user ID is an arbitrary row number.
+  The API's optional `user_id` is an arbitrary reference echoed back and
+  logged; callers must not send names, emails, or other personal data. The
+  prediction log holds usage measurements and scores only.
 - Device type shows no churn difference and is retained only as a feature;
   model behavior by device will be checked before promotion.
 - A good test score does not show that outreach *reduces* churn. That needs

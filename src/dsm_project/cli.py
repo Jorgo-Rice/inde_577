@@ -17,7 +17,7 @@ from dsm_project.experiments import (
     run_pca_example,
 )
 from dsm_project.monitoring import configure_logging
-from dsm_project.service import create_app
+from dsm_project.service import create_app, create_churn_app
 
 
 def verify(config_path: str) -> dict[str, object]:
@@ -61,6 +61,13 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--artifact", default="artifacts/example-classifier")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    churn = commands.add_parser(
+        "serve-churn", help="serve the promoted churn model with a prediction log"
+    )
+    churn.add_argument("--artifact", default="artifacts/student-softmax-churn-1.0.0")
+    churn.add_argument("--log", default="artifacts/predictions.sqlite")
+    churn.add_argument("--host", default="127.0.0.1")
+    churn.add_argument("--port", type=int, default=8000)
     return parser
 
 
@@ -84,7 +91,10 @@ def main() -> None:
         output = save_bundle(result, dataset, config, Path(arguments.output))
         print(f"Saved model bundle: {output}")
         return
-    app = create_app(arguments.artifact)
+    if arguments.command == "serve-churn":
+        app = create_churn_app(arguments.artifact, arguments.log)
+    else:
+        app = create_app(arguments.artifact)
     uvicorn.run(app, host=arguments.host, port=arguments.port)
 
 
