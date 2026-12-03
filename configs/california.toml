@@ -1,0 +1,26 @@
+# Configuration for the California housing regression case study (notebook 09).
+# The CSV is not committed; create it with
+#   uv run python scripts/download_california_housing.py
+
+[project]
+name = "California housing values"
+intended_user = "A housing analyst or planner asking which district characteristics explain home values"
+
+[dataset]
+adapter = "california_housing"
+name = "California housing (1990 U.S. census)"
+source = "StatLib (Pace and Barry, 1997), via scikit-learn fetch_california_housing; local copy data/local/california_housing.csv"
+license = "Public U.S. census data distributed by StatLib; not redistributed here"
+path = "data/local/california_housing.csv"
+sha256 = "4d4ad31965fc83fe6eb796eeabad4040bb82395b52d3d52a4a11df25a32c5771"
+observation_unit = "one census block group (district) in California, 1990"
+identifier = "district_id"
+
+[tasks.regression]
+name = "estimate a district's median house value"
+target = "MedHouseVal"
+metric = "root_mean_squared_error"
+
+[split]
+random_state = 438
+test_fraction = 0.25
