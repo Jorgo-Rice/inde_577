@@ -46,6 +46,7 @@ Details are in [`DATASET_CARD.md`](DATASET_CARD.md) (Waze) and [`DATASET_CARD_CA
 | Support vector machines and kernels | Churn risk | Yes (linear) | Hinge loss tests a maximum-margin boundary; needs balanced class weights on imbalanced data (otherwise its optimum collapses). Kernel SVMs excluded: they scale quadratically with 10k+ users and give no probabilities | `LinearSVM`, notebook 07 |
 | Neural networks | Churn risk | Yes | Hidden layers test non-linear feature combinations; with weight decay a 16-unit network ties softmax, without it larger networks overfit | `NeuralNetworkClassifier`, notebook 07 |
 | Clustering | Engagement segments | Yes | k-means on log-scaled, standardized usage; three stable segments (silhouette about 0.17, bootstrap ARI about 0.97); churn used only to audit them (37% vs 13%) | `KMeans`, `UserSegmenter`, notebook 06 |
+| Density-based clustering | Unusual users and data quality | Yes | DBSCAN on the same log-scaled usage: one dense population in every setting (no density gaps, confirming the segments divide a continuum) and a 2% fringe of users whom almost no one resembles; churn used only to audit them (29% vs 17%); `predict` flags new users for monitoring | `DBSCAN`, `k_distances`, notebook 10 |
 | Dimensionality reduction | Engagement segments | Yes | PCA shows three usage directions (volume, frequency, distance) and no low-dimensional shortcut (two components explain 44%); used to visualize segments | `PCA`, notebook 06 |
 
 ## Evaluation contract

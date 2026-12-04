@@ -15,17 +15,17 @@ algorithms implemented from scratch as a tested Python package
 sealed test set, baselines, and uncertainty, served through a small
 reproducible system (versioned artifact, API, logs, CI).
 
-## Status - milestones 1 to 5 done, churn API live, regression case study added
+## Status - milestones 1 to 5 done, churn API live, regression and DBSCAN case studies added
 
 | Area | State |
 | --- | --- |
 | Product and data contract | [`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md), [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), [ADR 0002](docs/decisions/0002-waze-churn-dataset.md) |
 | Data boundary | `WazeChurnAdapter`: checksum-pinned CSV, schema and range validation, 700 unlabeled users dropped; `CaliforniaHousingAdapter` for the regression case study; constructed CI fixtures for both ([`data/README.md`](data/README.md)) |
-| Student algorithms | `LinearRegression` (least squares and ridge, exact SVD solver or gradient descent), `SoftmaxRegression` (gradient descent, L2, class weighting), `KNearestNeighborsClassifier` (blocked search for large data), `ClassificationTree` and `RegressionTree` (CART with rule export), `RandomForest` (bagging, feature sampling, out-of-bag estimates), `GradientBoostingBinaryClassifier` (log-loss boosting with Newton leaf steps), `LinearSVM` (hinge loss, subgradient descent), `NeuralNetworkClassifier` (backpropagation, Adam), and `KMeans` / `PCA` (unsupervised) |
+| Student algorithms | `LinearRegression` (least squares and ridge, exact SVD solver or gradient descent), `SoftmaxRegression` (gradient descent, L2, class weighting), `KNearestNeighborsClassifier` (blocked search for large data), `ClassificationTree` and `RegressionTree` (CART with rule export), `RandomForest` (bagging, feature sampling, out-of-bag estimates), `GradientBoostingBinaryClassifier` (log-loss boosting with Newton leaf steps), `LinearSVM` (hinge loss, subgradient descent), `NeuralNetworkClassifier` (backpropagation, Adam), and `KMeans` / `DBSCAN` / `PCA` (unsupervised) |
 | Evaluation | Shared holdout split, bootstrap intervals, F-beta threshold selection, `ThresholdedClassifier` |
 | Features and charts | `WazeFeatureBuilder` (13 engineered behavior features from my earlier analysis) and shared seaborn helpers in `dsm_project.visualization` (one theme, churn rates with 95% intervals) |
 | Tests | Analytic cases, gradient checks, failure modes, differential tests against scikit-learn, data-boundary tests |
-| Case studies | [02 — Waze churn: softmax vs k-NN](notebooks/02-waze-churn-softmax-vs-knn.ipynb); [03 — decision tree](notebooks/03-waze-churn-decision-tree.ipynb); [04 — ensembles](notebooks/04-waze-churn-ensembles.ipynb); [05 — engineered features](notebooks/05-waze-engineered-features.ipynb); [06 — user segments](notebooks/06-waze-user-segments.ipynb); [07 — SVM and neural network](notebooks/07-waze-churn-svm-neural-network.ipynb); [08 — model selection](notebooks/08-waze-churn-model-selection.ipynb); [09 — California housing: linear regression vs regression trees](notebooks/09-california-housing-linear-regression-and-trees.ipynb) (regression algorithms, second dataset); [01 — wine](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb) (algorithm verification on clean data) |
+| Case studies | [02 — Waze churn: softmax vs k-NN](notebooks/02-waze-churn-softmax-vs-knn.ipynb); [03 — decision tree](notebooks/03-waze-churn-decision-tree.ipynb); [04 — ensembles](notebooks/04-waze-churn-ensembles.ipynb); [05 — engineered features](notebooks/05-waze-engineered-features.ipynb); [06 — user segments](notebooks/06-waze-user-segments.ipynb); [07 — SVM and neural network](notebooks/07-waze-churn-svm-neural-network.ipynb); [08 — model selection](notebooks/08-waze-churn-model-selection.ipynb); [09 — California housing: linear regression vs regression trees](notebooks/09-california-housing-linear-regression-and-trees.ipynb) (regression algorithms, second dataset); [10 — unusual users with DBSCAN](notebooks/10-waze-unusual-users-dbscan.ipynb); [01 — wine](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb) (algorithm verification on clean data) |
 | Churn API | `dsm-project serve-churn`: scores users with the promoted model (churn probability, outreach flag, behavior segment, out-of-range inputs) and writes every score to a SQLite prediction log with monitoring endpoints |
 | Next | A refreshed Streamlit app on top of the API |
 
@@ -88,6 +88,17 @@ about 37% versus about 13% for both steady segments**, even though heavy users
 log six times the sessions of light users: frequency, not volume, drives
 retention. Clusters are weakly separated (silhouette about 0.17), so the
 segments divide a continuum rather than discover distinct populations.
+
+**Unusual users with DBSCAN (development data, one check on test users).**
+Student DBSCAN on the same log-scaled usage finds **one dense population** in
+every reasonable setting, which confirms that the segments divide a continuum.
+About 2% of users (239) sit outside it: they open the app rarely but take long
+trips, most are under a year old, and 28% have months with drives but no
+driving days (6% of everyone else), a logging problem. **They churn at about
+29% (95% CI 23–35%) versus about 17%**; about half the gap is their segment
+mix. At the same flag size, the users farthest from a k-means center churn at
+only about 21%: density finds riskier users than distance. On the sealed test
+users, `DBSCAN.predict` flags 2.0%, who churn at about 33%.
 
 **Linear SVM and neural network (development data only).** With balanced class
 weights the student SVM comes within 0.003 AP of softmax regression, and a
@@ -221,7 +232,8 @@ probabilities = model.predict_proba(X_test)
 8. ~~Regression case study (linear regression, ridge, regression trees on
    California housing)~~ done: engineered features take the line from R² 0.61
    to 0.68; the regression tree reaches 0.76.
-9. DBSCAN (density-based clustering) on Waze usage.
+9. ~~DBSCAN on Waze usage~~ done: one dense population plus a 2% fringe that
+   churns at about 29% and holds most of the inconsistent usage records.
 10. Model card, operations plan, README polish, and the tagged release.
 
 See [`ASSIGNMENT.md`](ASSIGNMENT.md), [`MILESTONES.md`](MILESTONES.md), and
