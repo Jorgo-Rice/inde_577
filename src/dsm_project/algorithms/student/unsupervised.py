@@ -1,4 +1,4 @@
-"""Unsupervised learning: k-means clustering and principal component analysis.
+"""Unsupervised learning: k-means, DBSCAN, and principal component analysis.
 
 k-means
 -------
@@ -18,6 +18,27 @@ starting centers (each new center drawn with probability proportional to its
 squared distance from the centers already chosen) and the run with the lowest
 inertia is kept.
 
+DBSCAN
+------
+DBSCAN (Ester et al., 1996) defines clusters as regions of high density
+instead of as groups around centers. With a radius :math:`\\varepsilon` and a
+count ``min_samples``, the :math:`\\varepsilon`-neighborhood of a row is
+:math:`N(x_i) = \\{x_j : \\lVert x_i - x_j \\rVert \\le \\varepsilon\\}`, which
+includes :math:`x_i` itself. Then:
+
+- a **core** row has :math:`|N(x_i)| \\ge` ``min_samples``;
+- two core rows are in the same cluster when a chain of core rows connects
+  them, each within :math:`\\varepsilon` of the next (density-connected);
+- a **border** row is not core but lies within :math:`\\varepsilon` of a core
+  row, and joins that core row's cluster;
+- every other row is **noise**, labeled ``-1``.
+
+The number of clusters is an output, not an input, clusters can have any
+shape, and noise is reported rather than forced into a cluster. Core rows and
+noise are determined uniquely by the data; only a border row within reach of
+two clusters depends on processing order (it joins the first cluster that
+reaches it), as in the original algorithm.
+
 PCA
 ---
 PCA finds orthogonal directions of maximum variance. With the centered data
@@ -33,7 +54,7 @@ convention.
 
 from __future__ import annotations
 
-from numbers import Integral
+from numbers import Integral, Real
 from typing import Self
 
 import numpy as np
@@ -227,6 +248,183 @@ class KMeans(ClusterMixin, BaseEstimator):
         return -float(
             np.min(squared_distances(rows, self.cluster_centers_), axis=1).sum()
         )
+
+
+def radius_neighborhoods(
+    rows: NDArray[np.float64], eps: float, *, chunk_size: int = 1024
+) -> list[NDArray[np.intp]]:
+    """Return, for each row, the indices of rows within distance ``eps``.
+
+    Each neighborhood includes the row itself and is sorted by index. Distances
+    are computed ``chunk_size`` rows at a time, so memory grows with
+    ``chunk_size * n`` rather than ``n ** 2``.
+    """
+
+    limit = eps**2
+    neighborhoods: list[NDArray[np.intp]] = []
+    for start in range(0, rows.shape[0], chunk_size):
+        block = squared_distances(rows[start : start + chunk_size], rows)
+        neighborhoods.extend(np.flatnonzero(within) for within in block <= limit)
+    return neighborhoods
+
+
+def k_distances(
+    features: ArrayLike, k: int, *, chunk_size: int = 1024
+) -> NDArray[np.float64]:
+    """Distance from each row to its ``k``-th nearest row, counting itself.
+
+    With ``k = min_samples``, a row is a DBSCAN core row exactly when this
+    distance is at most ``eps``, so the sorted curve of these distances (the
+    "k-distance plot") is the standard guide for choosing ``eps``.
+
+    Parameters
+    ----------
+    features
+        Data of shape ``(n, d)``.
+    k
+        Neighbor rank, ``1 <= k <= n``; ``k = 1`` is the row itself (distance 0).
+    chunk_size
+        Rows per block of distance computations.
+
+    Returns
+    -------
+    ndarray of shape (n,)
+    """
+
+    rows = _validated(features)
+    if not isinstance(k, Integral) or not 1 <= k <= rows.shape[0]:
+        raise ValueError("k must be an integer between 1 and the number of rows")
+    if not isinstance(chunk_size, Integral) or chunk_size < 1:
+        raise ValueError("chunk_size must be a positive integer")
+    result = np.empty(rows.shape[0])
+    for start in range(0, rows.shape[0], chunk_size):
+        block = squared_distances(rows[start : start + chunk_size], rows)
+        result[start : start + len(block)] = np.partition(block, k - 1, axis=1)[
+            :, k - 1
+        ]
+    return np.sqrt(result)
+
+
+class DBSCAN(ClusterMixin, BaseEstimator):
+    """Density-based clustering with noise (DBSCAN), Euclidean distance.
+
+    Parameters
+    ----------
+    eps
+        Neighborhood radius :math:`\\varepsilon`, in the units of the features
+        (standardize them first so every feature counts comparably).
+    min_samples
+        Rows (including the row itself) needed within ``eps`` for a row to be
+        a core row. Larger values demand denser clusters and label more noise.
+    chunk_size
+        Rows per block of distance computations; trades memory for speed and
+        never changes the result.
+
+    Attributes
+    ----------
+    labels_ : ndarray of shape (n,)
+        Cluster of each training row, numbered ``0, 1, ...`` in order of
+        discovery; ``-1`` marks noise.
+    core_sample_indices_ : ndarray
+        Indices of the core rows, ascending.
+    components_ : ndarray of shape (n_core, d)
+        The core rows themselves, used by :meth:`predict`.
+    n_neighbors_ : ndarray of shape (n,)
+        Size of each training row's ``eps``-neighborhood (itself included).
+    n_clusters_ : int
+        Number of clusters found.
+    n_noise_ : int
+        Number of training rows labeled noise.
+    n_features_in_ : int
+    """
+
+    def __init__(
+        self, eps: float = 0.5, *, min_samples: int = 5, chunk_size: int = 1024
+    ) -> None:
+        if (
+            isinstance(eps, bool)
+            or not isinstance(eps, Real)
+            or not (np.isfinite(eps) and eps > 0)
+        ):
+            raise ValueError("eps must be a positive finite number")
+        if not isinstance(min_samples, Integral) or min_samples < 1:
+            raise ValueError("min_samples must be a positive integer")
+        if not isinstance(chunk_size, Integral) or chunk_size < 1:
+            raise ValueError("chunk_size must be a positive integer")
+        self.eps = eps
+        self.min_samples = min_samples
+        self.chunk_size = chunk_size
+
+    def fit(self, features: ArrayLike, targets: object = None) -> Self:
+        """Find core rows, grow clusters from them, and label the rest noise.
+
+        Clusters are grown breadth-first: starting from the lowest-index
+        unlabeled core row, every unlabeled row within ``eps`` of a core row
+        in the current frontier joins the cluster, and the core rows among
+        them form the next frontier, until the cluster stops growing.
+        """
+
+        rows = _validated(features)
+        neighborhoods = radius_neighborhoods(
+            rows, float(self.eps), chunk_size=self.chunk_size
+        )
+        counts = np.array([len(members) for members in neighborhoods])
+        is_core = counts >= self.min_samples
+
+        labels = np.full(rows.shape[0], -1, dtype=np.intp)
+        cluster = 0
+        for seed in np.flatnonzero(is_core):
+            if labels[seed] != -1:
+                continue
+            labels[seed] = cluster
+            frontier = np.array([seed])
+            while frontier.size:
+                reached = np.unique(
+                    np.concatenate([neighborhoods[i] for i in frontier])
+                )
+                new = reached[labels[reached] == -1]
+                labels[new] = cluster
+                frontier = new[is_core[new]]
+            cluster += 1
+
+        self.labels_ = labels
+        self.core_sample_indices_ = np.flatnonzero(is_core)
+        self.components_ = rows[is_core]
+        self.n_neighbors_ = counts
+        self.n_clusters_ = cluster
+        self.n_noise_ = int(np.sum(labels == -1))
+        self.n_features_in_ = rows.shape[1]
+        return self
+
+    def predict(self, features: ArrayLike) -> NDArray[np.intp]:
+        """Assign new rows to the cluster of their nearest core row.
+
+        A new row within ``eps`` of a core row would be a border row of that
+        cluster, so it takes that cluster's label; any other row is noise
+        (``-1``). New rows never become core rows or merge clusters: the fitted
+        clusters stay fixed. (scikit-learn's ``DBSCAN`` has no ``predict``;
+        this is the natural extension for scoring new data.)
+        """
+
+        if not hasattr(self, "labels_"):
+            raise RuntimeError("fit must be called before predict")
+        rows = _validated(features)
+        if rows.shape[1] != self.n_features_in_:
+            raise ValueError("features have the wrong shape for this fitted model")
+        result = np.full(rows.shape[0], -1, dtype=np.intp)
+        if self.components_.shape[0] == 0:
+            return result
+        core_labels = self.labels_[self.core_sample_indices_]
+        for start in range(0, rows.shape[0], self.chunk_size):
+            block = squared_distances(
+                rows[start : start + self.chunk_size], self.components_
+            )
+            nearest = np.argmin(block, axis=1)
+            close = block[np.arange(len(block)), nearest] <= float(self.eps) ** 2
+            result[start : start + len(block)] = np.where(
+                close, core_labels[nearest], -1
+            )
+        return result
 
 
 class PCA(TransformerMixin, BaseEstimator):

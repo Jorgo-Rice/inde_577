@@ -14,9 +14,10 @@ from dsm_project.algorithms.student.neighbors import KNearestNeighborsClassifier
 from dsm_project.algorithms.student.neural_network import NeuralNetworkClassifier
 from dsm_project.algorithms.student.svm import LinearSVM
 from dsm_project.algorithms.student.trees import ClassificationTree, RegressionTree
-from dsm_project.algorithms.student.unsupervised import PCA, KMeans
+from dsm_project.algorithms.student.unsupervised import DBSCAN, PCA, KMeans
 
 __all__ = [
+    "DBSCAN",
     "ClassificationTree",
     "GradientBoostingBinaryClassifier",
     "KMeans",

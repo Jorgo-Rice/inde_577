@@ -8,6 +8,7 @@ from dsm_project.algorithms.registry import (
     registered_student_algorithms,
 )
 from dsm_project.algorithms.student import (
+    DBSCAN,
     PCA,
     ClassificationTree,
     GradientBoostingBinaryClassifier,
@@ -23,6 +24,7 @@ from dsm_project.algorithms.student import (
 
 __all__ = [
     "STUDENT_ALGORITHMS",
+    "DBSCAN",
     "BatchLinearRegressor",
     "ClassificationTree",
     "GradientBoostingBinaryClassifier",

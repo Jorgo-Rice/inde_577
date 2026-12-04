@@ -7,6 +7,7 @@ from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student import (
+    DBSCAN,
     PCA,
     ClassificationTree,
     GradientBoostingBinaryClassifier,
@@ -27,6 +28,7 @@ EstimatorFactory = Callable[..., Any]
 # this mapping.
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
+    "dbscan": DBSCAN,
     "decision_tree": ClassificationTree,
     "gradient_boosting": GradientBoostingBinaryClassifier,
     "k_means": KMeans,
