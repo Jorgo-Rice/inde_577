@@ -28,15 +28,17 @@ prompts or emails).
 | Dataset | Source and license | Observation unit | Time boundary | Target or question |
 | --- | --- | --- | --- | --- |
 | Waze user churn (synthetic) | Waze/Google synthetic data distributed on Kaggle; use approved by the instructor; CSV not committed | One user | One month of activity plus lifetime totals | `churned` this month; engagement segments |
+| California housing (regression case study) | 1990 U.S. census via StatLib and scikit-learn; public; CSV not committed | One census block group | 1990 snapshot | `MedHouseVal`; covers linear regression and regression trees |
 | Wine recognition (verification only) | UCI via scikit-learn, CC BY 4.0 | One wine sample | None | Cultivar; used only to verify algorithms on clean data |
 
-Details are in [`DATASET_CARD.md`](DATASET_CARD.md).
+Details are in [`DATASET_CARD.md`](DATASET_CARD.md) (Waze) and [`DATASET_CARD_CALIFORNIA.md`](DATASET_CARD_CALIFORNIA.md).
 
 ## Task-algorithm matrix
 
 | Course family | Project task | Applicable? | Mathematical justification | Evidence |
 | --- | --- | --- | --- | --- |
-| Linear regression | — | Excluded | Every continuous candidate target (driving days, km driven, sessions) is a usage measurement that restates the other features, so predicting it answers no user question. The template exemplar remains as verified code. | ADR 0002 |
+| Linear regression | House values (California case study) | Yes, on a second dataset | On Waze every continuous candidate target (driving days, km driven, sessions) restates the other usage features, so there is no honest Waze regression question (ADR 0002). Linear and ridge regression are studied on California housing instead: income and location explain 61% of value variation, 68% with engineered distance features | `LinearRegression`, notebook 09 |
+| Regression trees | House values (California case study) | Yes, on a second dataset | Location effects peak at two coastal cities, a non-planar shape a tree captures by splitting the map; best student model there (R² 0.76) | `RegressionTree`, notebook 09 |
 | Logistic regression | Churn risk | Yes | Churn falls monotonically with activity and tenure; a linear log-odds model is a transparent baseline with readable coefficients | `SoftmaxRegression`, notebook 02 |
 | Nearest neighbors | Churn risk | Yes | Tests whether *similar usage* implies similar risk without a linearity assumption | `KNearestNeighborsClassifier`, notebook 02 |
 | Decision trees | Churn risk | Yes | Can capture thresholds and interactions such as tenure × activity; the data turned out to be close to additive, so the tree is kept for readable rules, not promoted | `ClassificationTree`, notebook 03 |

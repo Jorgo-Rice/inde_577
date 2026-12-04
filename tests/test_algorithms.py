@@ -61,10 +61,12 @@ def test_student_registry_exposes_only_explicit_implementations() -> None:
         "gradient_boosting",
         "k_means",
         "k_nearest_neighbors",
+        "linear_regression",
         "linear_svm",
         "neural_network",
         "pca",
         "random_forest",
+        "regression_tree",
         "softmax_regression",
     )
     estimator = create_student_algorithm("batch_linear_regression", learning_rate=0.05)
