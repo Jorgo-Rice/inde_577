@@ -46,13 +46,21 @@ view of the same problem; its speed depends on the conditioning of
 from __future__ import annotations
 
 import warnings
-from numbers import Integral, Real
 from typing import Self
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.exceptions import ConvergenceWarning
+
+from dsm_project.algorithms.student._checks import (
+    check_choice,
+    check_features,
+    check_fitted,
+    check_int,
+    check_real,
+    check_regression_targets,
+)
 
 SOLVERS = ("exact", "gradient_descent")
 
@@ -62,17 +70,20 @@ class LinearRegression(RegressorMixin, BaseEstimator):
 
     Parameters
     ----------
-    alpha
-        Ridge penalty :math:`\\alpha \\ge 0` on the coefficients (not the
-        intercept). ``0`` gives ordinary least squares.
-    solver
+    alpha : float, default=0.0
+        Finite ridge penalty :math:`\\alpha \\ge 0` on the coefficients (not
+        the intercept). ``0`` gives ordinary least squares.
+    solver : {"exact", "gradient_descent"}, default="exact"
         ``"exact"`` (SVD of the centered features) or ``"gradient_descent"``.
-    learning_rate
-        Step size for gradient descent. Ignored by the exact solver.
-    max_iter
-        Maximum gradient-descent iterations. Ignored by the exact solver.
-    tol
-        Gradient-descent stops when the gradient norm falls below ``tol``.
+    learning_rate : float, default=0.1
+        Finite positive step size for gradient descent. Ignored by the exact
+        solver.
+    max_iter : int, default=10_000
+        Positive maximum number of gradient-descent iterations. Ignored by the
+        exact solver.
+    tol : float, default=1e-8
+        Finite nonnegative threshold: gradient descent stops once the
+        Euclidean norm of the gradient of :math:`J / (2n)` is at most ``tol``.
         Ignored by the exact solver.
 
     Attributes
@@ -82,24 +93,34 @@ class LinearRegression(RegressorMixin, BaseEstimator):
     intercept_ : float
         Fitted intercept :math:`b`.
     n_features_in_ : int
-        Number of features seen during ``fit``.
+        Number of features (columns of :math:`X`) seen during ``fit``.
     rank_ : int
-        Numerical rank of the centered features (exact solver).
-    singular_values_ : ndarray
-        Singular values of the centered features (exact solver).
+        Numerical rank of the centered features (exact solver only).
+    singular_values_ : ndarray of shape (min(n_samples, n_features),)
+        Singular values of the centered features (exact solver only).
     objective_ : float
         The objective :math:`J(w, b)` at the fitted parameters.
-    loss_history_ : ndarray
-        :math:`J / (2n)` at each gradient-descent iteration (gradient descent).
+    loss_history_ : ndarray of shape (n_iter_,)
+        :math:`J / (2n)` evaluated before each gradient-descent update
+        (gradient-descent solver only).
     n_iter_ : int
-        Gradient-descent iterations run (gradient descent).
+        Gradient-descent iterations run (gradient-descent solver only).
     converged_ : bool
         Whether gradient descent reached ``tol`` (always ``True`` for exact).
 
+    Raises
+    ------
+    ValueError
+        From the constructor and from ``fit`` if a hyperparameter is invalid
+        (for example negative, NaN, infinite, a bool, or a non-integer
+        ``max_iter``).
+
     Notes
     -----
-    Fitting is deterministic: neither solver uses random numbers, so repeated
-    fits on the same data give identical parameters.
+    Hyperparameters are validated when the model is constructed and again at
+    the start of every ``fit``, so values changed later with ``set_params``
+    are checked too. Fitting is deterministic: neither solver uses random
+    numbers, so repeated fits on the same data give identical parameters.
 
     Examples
     --------
@@ -119,52 +140,76 @@ class LinearRegression(RegressorMixin, BaseEstimator):
         max_iter: int = 10_000,
         tol: float = 1e-8,
     ) -> None:
-        if not isinstance(alpha, Real) or not np.isfinite(alpha) or alpha < 0:
-            raise ValueError("alpha must be a finite nonnegative number")
-        if solver not in SOLVERS:
-            raise ValueError(f"solver must be one of {SOLVERS}")
-        if not isinstance(learning_rate, Real) or not learning_rate > 0:
-            raise ValueError("learning_rate must be positive")
-        if not isinstance(max_iter, Integral) or max_iter < 1:
-            raise ValueError("max_iter must be a positive integer")
-        if not isinstance(tol, Real) or tol < 0:
-            raise ValueError("tol must be nonnegative")
         self.alpha = alpha
         self.solver = solver
         self.learning_rate = learning_rate
         self.max_iter = max_iter
         self.tol = tol
+        self._validate_params()
+
+    def _validate_params(self) -> None:
+        """Check every hyperparameter; raise ``ValueError`` on the first bad one."""
+
+        check_real(
+            "alpha",
+            self.alpha,
+            minimum=0.0,
+            message="alpha must be a finite nonnegative number",
+        )
+        check_choice("solver", self.solver, SOLVERS)
+        check_real(
+            "learning_rate",
+            self.learning_rate,
+            minimum=0.0,
+            exclusive_minimum=True,
+            message="learning_rate must be a finite positive number",
+        )
+        check_int(
+            "max_iter",
+            self.max_iter,
+            minimum=1,
+            message="max_iter must be a positive integer",
+        )
+        check_real(
+            "tol",
+            self.tol,
+            minimum=0.0,
+            message="tol must be a finite nonnegative number",
+        )
 
     def fit(self, features: ArrayLike, targets: ArrayLike) -> Self:
         """Estimate the coefficients and intercept.
 
         Parameters
         ----------
-        features
-            Array of shape ``(n_samples, n_features)``; finite values.
-        targets
-            Array of shape ``(n_samples,)``; finite values.
+        features : array-like of shape (n_samples, n_features)
+            Training features; finite values.
+        targets : array-like of shape (n_samples,)
+            Training targets; finite values.
 
         Returns
         -------
-        LinearRegression
+        self : LinearRegression
             The fitted estimator.
 
         Raises
         ------
         ValueError
-            If the inputs are empty, misaligned, or not finite.
+            If a hyperparameter is invalid, or the inputs are empty,
+            misaligned, or not finite.
         FloatingPointError
             If gradient descent diverges (the step size is too large for the
             scale of the features).
+
+        Warns
+        -----
+        ConvergenceWarning
+            If gradient descent stops at ``max_iter`` before reaching ``tol``.
         """
 
-        array = _validated_features(features)
-        values = np.asarray(targets, dtype=float)
-        if values.shape != (array.shape[0],):
-            raise ValueError("targets must contain one value per observation")
-        if not np.isfinite(values).all():
-            raise ValueError("targets must contain only finite values")
+        self._validate_params()
+        array = check_features(features)
+        values = check_regression_targets(targets, array.shape[0])
 
         self.n_features_in_ = array.shape[1]
         if self.solver == "exact":
@@ -232,21 +277,32 @@ class LinearRegression(RegressorMixin, BaseEstimator):
         self.converged_ = converged
 
     def predict(self, features: ArrayLike) -> NDArray[np.float64]:
-        """Return :math:`X w + b` for each row.
+        """Return the fitted values :math:`\\hat y = X w + b`.
+
+        Parameters
+        ----------
+        features : array-like of shape (n_samples, n_features_in_)
+            Rows to predict; finite values.
+
+        Returns
+        -------
+        ndarray of shape (n_samples,)
+            Predicted target for each row.
 
         Raises
         ------
-        RuntimeError
-            If the model has not been fitted.
+        NotFittedError
+            If the model has not been fitted (also a ``RuntimeError`` and
+            scikit-learn's ``NotFittedError``).
         ValueError
             If the features are not finite or have the wrong number of columns.
         """
 
-        if not hasattr(self, "coef_"):
-            raise RuntimeError("fit must be called before predict")
-        array = _validated_features(features)
+        check_fitted(self, "coef_", "predict")
+        array = check_features(features)
         if array.shape[1] != self.n_features_in_:
             raise ValueError(
+                "features have the wrong shape for this fitted model: "
                 f"expected {self.n_features_in_} features, got {array.shape[1]}"
             )
         return array @ self.coef_ + self.intercept_
@@ -261,31 +317,29 @@ def ridge_objective(
 ) -> float:
     """Evaluate :math:`\\lVert y - Xw - b\\rVert^2 + \\alpha \\lVert w \\rVert^2`.
 
+    This is the unscaled objective :math:`J(w, b)` from the module docstring
+    (no :math:`1/n` or :math:`1/2` factor). No validation is performed.
+
     Parameters
     ----------
-    features, targets
-        Data of shapes ``(n, p)`` and ``(n,)``.
-    coef, intercept
-        Parameters :math:`w` (shape ``(p,)``) and :math:`b`.
-    alpha
-        Ridge penalty.
+    features : array-like of shape (n, p)
+        Design matrix :math:`X`.
+    targets : array-like of shape (n,)
+        Targets :math:`y`.
+    coef : array-like of shape (p,)
+        Coefficients :math:`w`.
+    intercept : float
+        Intercept :math:`b` (not penalized).
+    alpha : float
+        Ridge penalty :math:`\\alpha`.
 
     Returns
     -------
     float
-        The objective value.
+        The objective value :math:`J(w, b)`.
     """
 
     array = np.asarray(features, dtype=float)
     weights = np.asarray(coef, dtype=float)
     residual = np.asarray(targets, dtype=float) - array @ weights - intercept
     return float(residual @ residual + alpha * (weights @ weights))
-
-
-def _validated_features(features: ArrayLike) -> NDArray[np.float64]:
-    array = np.asarray(features, dtype=float)
-    if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] == 0:
-        raise ValueError("features must be a nonempty two-dimensional array")
-    if not np.isfinite(array).all():
-        raise ValueError("features must contain only finite values")
-    return array
