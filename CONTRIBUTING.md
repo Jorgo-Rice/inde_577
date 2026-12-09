@@ -7,7 +7,8 @@ evidence, data implications, and known limitations.
 Before requesting review, run:
 
 ```bash
-uv run ruff check src tests scripts
+uv run ruff check .
+uv run ruff format --check .
 uv run pytest -q
 uv build
 ```

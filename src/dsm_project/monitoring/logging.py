@@ -12,6 +12,8 @@ class JSONFormatter(logging.Formatter):
     """Serialize standard log records without exposing request payloads."""
 
     def format(self, record: logging.LogRecord) -> str:
+        """Return ``record`` as one JSON line with only allowlisted fields."""
+
         document: dict[str, Any] = {
             "timestamp": datetime.now(tz=UTC).isoformat(),
             "level": record.levelname,

@@ -38,8 +38,10 @@ jobs:
       - name: Prepare package and notebook kernel
         run: uv run python scripts/setup_project.py
 
-      - name: Check Python style
-        run: uv run ruff check src tests scripts
+      - name: Check Python style (package, tests, scripts, and notebooks)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
 
       - name: Build package
         run: uv build

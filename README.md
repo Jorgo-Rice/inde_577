@@ -144,7 +144,8 @@ uv run python scripts/setup_project.py    # registers the "DSM Project" notebook
 
 ```bash
 uv run pytest -q                          # unit, differential, and notebook tests
-uv run ruff check src tests scripts       # lint
+uv run ruff check .                       # lint the package, tests, scripts, and notebooks
+uv run ruff format --check .              # formatting
 uv run python scripts/smoke_test.py       # train, save, serve, score, and log end to end
 uv run python scripts/incident_drill.py   # rehearse the API's failure modes
 ```

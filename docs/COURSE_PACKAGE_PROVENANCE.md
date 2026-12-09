@@ -68,7 +68,8 @@ From a clean clone, with [uv](https://docs.astral.sh/uv/) installed:
 ```bash
 uv sync --locked                          # the exact locked environment
 uv run python scripts/setup_project.py    # register the notebook kernel
-uv run ruff check src tests scripts       # style
+uv run ruff check .                       # style, notebooks included
+uv run ruff format --check .              # formatting
 uv run pytest -q                          # tests and executable notebooks
 uv run python scripts/smoke_test.py       # train, save, serve, score, log
 uv run python scripts/incident_drill.py   # rehearse the failure modes

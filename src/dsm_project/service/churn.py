@@ -84,18 +84,24 @@ class WazeUser(BaseModel):
 
 
 class ScoreRequest(BaseModel):
+    """A batch of 1 to 1,000 users to score."""
+
     model_config = ConfigDict(extra="forbid")
 
     users: list[WazeUser] = Field(min_length=1, max_length=1_000)
 
 
 class ModelIdentity(BaseModel):
+    """The model that produced a response, and its outreach threshold."""
+
     name: str
     version: str
     decision_threshold: float
 
 
 class UserScore(BaseModel):
+    """One user's churn probability, outreach flag, segment, and range warnings."""
+
     user_id: str | None
     churn_probability: float
     flagged_for_outreach: bool
@@ -104,6 +110,8 @@ class UserScore(BaseModel):
 
 
 class ScoreResponse(BaseModel):
+    """Scores for every user in a request, with the request id and model."""
+
     request_id: str
     model: ModelIdentity
     results: list[UserScore]
@@ -129,6 +137,8 @@ def create_churn_app(artifact_directory: str | Path, log_path: str | Path) -> Fa
     async def invalid_request(
         request: Request, error: RequestValidationError
     ) -> JSONResponse:
+        """Return 422 with where and why a request failed validation."""
+
         # Report where and why, without echoing the submitted values: they may
         # not be JSON-encodable (Infinity) and do not belong in error logs.
         detail = [
@@ -139,6 +149,8 @@ def create_churn_app(artifact_directory: str | Path, log_path: str | Path) -> Fa
 
     @app.get("/health")
     def health() -> dict[str, Any]:
+        """Report service status and whether the prediction log is writable."""
+
         # "degraded" while the prediction log cannot be written: /score would
         # refuse every request with 503 until the log is restored.
         log_ok = prediction_log.is_writable()
@@ -150,10 +162,14 @@ def create_churn_app(artifact_directory: str | Path, log_path: str | Path) -> Fa
 
     @app.get("/model")
     def model_metadata() -> dict[str, Any]:
+        """Return the metadata saved with the churn model bundle."""
+
         return dict(scorer.metadata)
 
     @app.post("/score", response_model=ScoreResponse)
     def score(request: ScoreRequest) -> ScoreResponse:
+        """Score each user, log every prediction, and return the results."""
+
         request_id = str(uuid4())
         records = [user.model_dump() for user in request.users]
         usage = pd.DataFrame(records)
@@ -208,12 +224,16 @@ def create_churn_app(artifact_directory: str | Path, log_path: str | Path) -> Fa
 
     @app.get("/monitoring/summary")
     def monitoring_summary() -> dict[str, Any]:
+        """Return the drift and outreach figures from the prediction log."""
+
         return prediction_log.summary()
 
     @app.get("/monitoring/recent")
     def monitoring_recent(
         limit: int = Query(default=20, ge=1, le=500),
     ) -> list[dict[str, Any]]:
+        """Return the most recent logged predictions, newest first."""
+
         return [asdict(entry) for entry in prediction_log.recent(limit)]
 
     return app

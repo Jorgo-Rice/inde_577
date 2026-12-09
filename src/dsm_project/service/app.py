@@ -49,14 +49,20 @@ def create_app(artifact_directory: str | Path) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict[str, str]:
+        """Report that the service is up and which model it serves."""
+
         return {"status": "ok", "model": str(bundle.metadata["model_name"])}
 
     @app.get("/model")
     def model_metadata() -> dict[str, Any]:
+        """Return the metadata saved with the model bundle."""
+
         return dict(bundle.metadata)
 
     @app.post("/predict", response_model=PredictionResponse)
     def predict(request: PredictionRequest) -> PredictionResponse:
+        """Predict each submitted row and log the request without its values."""
+
         if any(len(row) != len(feature_names) for row in request.rows):
             raise HTTPException(
                 status_code=422,

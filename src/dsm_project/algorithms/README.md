@@ -34,7 +34,9 @@ from dsm_project.algorithms import create_student_algorithm
 
 model = make_pipeline(
     StandardScaler(),
-    create_student_algorithm("logistic_regression", l2_penalty=0.1, class_weight="balanced"),
+    create_student_algorithm(
+        "logistic_regression", l2_penalty=0.1, class_weight="balanced"
+    ),
 )
 model.fit(X_train, y_train)
 churn_probability = model.predict_proba(X_test)[:, 1]
