@@ -27,7 +27,7 @@ class CSVProjectAdapter:
         data_path = config.root / relative_path
         if not data_path.is_file():
             raise FileNotFoundError(
-                f"Student data not found: {data_path}. See START_HERE.md."
+                f"Student data not found: {data_path}. See data/README.md."
             )
         observations = pd.read_csv(data_path)
         feature_columns = tuple(config.dataset.get("feature_columns", ()))

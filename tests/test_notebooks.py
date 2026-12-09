@@ -7,14 +7,11 @@ import pytest
 from nbclient import NotebookClient
 
 PROJECT_ROOT = Path(__file__).parents[1]
-REFERENCE_NOTEBOOKS = sorted((PROJECT_ROOT / "examples").glob("**/*.ipynb"))
-GUIDED_TEMPLATE = PROJECT_ROOT / "notebooks/00-guided-case-study-template.ipynb"
-PROJECT_NOTEBOOKS = sorted(
-    path
-    for path in (PROJECT_ROOT / "notebooks").glob("*.ipynb")
-    if path != GUIDED_TEMPLATE
-)
-NOTEBOOKS = [*REFERENCE_NOTEBOOKS, GUIDED_TEMPLATE, *PROJECT_NOTEBOOKS]
+NOTEBOOKS = sorted((PROJECT_ROOT / "notebooks").glob("*.ipynb"))
+
+
+def test_project_notebooks_are_present() -> None:
+    assert len(NOTEBOOKS) >= 10
 
 
 @pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=lambda path: path.name)
@@ -40,40 +37,6 @@ def test_notebook_math_delimiters_are_balanced(notebook_path: Path) -> None:
         assert "[" not in lines, "Use $$ rather than a bare [ math delimiter"
         assert "]" not in lines, "Use $$ rather than a bare ] math delimiter"
         assert cell.source.count("$$") % 2 == 0
-
-
-@pytest.mark.parametrize(
-    "notebook_path", REFERENCE_NOTEBOOKS, ids=lambda path: path.name
-)
-def test_reference_notebook_explains_student_transfer(notebook_path: Path) -> None:
-    notebook = nbformat.read(notebook_path, as_version=4)
-    introduction = notebook.cells[0].source
-
-    assert "**What this example models.**" in introduction
-    assert "**Your project version.**" in introduction
-
-
-def test_guided_template_contains_complete_applied_story() -> None:
-    notebook = nbformat.read(GUIDED_TEMPLATE, as_version=4)
-    markdown = "\n".join(
-        cell.source for cell in notebook.cells if cell.cell_type == "markdown"
-    )
-    required_sections = (
-        "Investigation contract",
-        "Data provenance and fitness for purpose",
-        "Purposeful exploration",
-        "Experimental boundaries and baseline",
-        "Mathematical model",
-        "Student implementation and verification",
-        "Results, uncertainty, and practical meaning",
-        "Failure analysis",
-        "Conclusion and production decision",
-        "Definition of done",
-    )
-
-    for section in required_sections:
-        assert section in markdown
-    assert "real-world or scientific question" in markdown
 
 
 def _missing_local_data(notebook) -> list[str]:

@@ -44,7 +44,7 @@ jobs:
       - name: Build package
         run: uv build
 
-      - name: Run tests and executable examples
+      - name: Run tests and execute the notebooks
         run: uv run pytest -q
 
       - name: Run end-to-end smoke path

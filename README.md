@@ -6,39 +6,72 @@ Learning** (Fall 2026, Dr. Randy R. Davila), built on the course
 
 **Author:** Jorgo Qirjaj
 
-**Waze churn risk.** Which Waze users are about to churn, and how many of
-them can a retention campaign of a given size reach? This project builds on
-my earlier exploratory analysis and modeling of the Waze churn data and
-develops it under this course's standards:
-algorithms implemented from scratch as a tested Python package
-(`src/dsm_project`), self-contained case-study notebooks (`notebooks/`), a
-sealed test set, baselines, and uncertainty, served through a small
-reproducible system (versioned artifact, API, logs, CI).
+## Project goals
 
-## Status - milestones 1 to 5 done, churn API live, regression and DBSCAN case studies added
+**Waze churn risk.** Which Waze users are about to churn, and how many of them
+can a retention campaign of a given size reach? The intended user is a Waze
+product manager deciding who receives a retention message. This project builds
+on my earlier exploratory analysis of the Waze churn data and develops it under
+the course's standards:
 
-| Area | State |
+1. **Implement every course algorithm from scratch** as a tested Python
+   package (`src/dsm_project`), verified against scikit-learn.
+2. **Answer one question per notebook** with self-contained case studies that
+   explain the data, the mathematics, the evaluation and the limits of each
+   result.
+3. **Choose one model honestly:** decide on development data, then open a
+   sealed test set once, report uncertainty, and compare against baselines.
+4. **Ship it as a small, reproducible system:** a versioned model, an API with
+   a prediction log and monitoring, a model card, an operations plan, and CI.
+
+A second dataset, California housing, carries the regression algorithms
+(linear regression and regression trees), because Waze has no honest
+continuous target.
+
+## Notebooks and algorithms
+
+Every algorithm below is my own implementation in
+[`src/dsm_project/algorithms/student/`](src/dsm_project/algorithms/student/README.md).
+
+| Course algorithm | Package class | Notebooks |
+| --- | --- | --- |
+| Linear regression (and ridge) | `LinearRegression` | [09](notebooks/09-california-housing-linear-regression-and-trees.ipynb) |
+| Logistic regression | `SoftmaxRegression` (registered as `logistic_regression`) | [01](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb), [02](notebooks/02-waze-churn-softmax-vs-knn.ipynb), [05](notebooks/05-waze-engineered-features.ipynb), [08](notebooks/08-waze-churn-model-selection.ipynb) |
+| k-nearest neighbors | `KNearestNeighborsClassifier` | [01](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb), [02](notebooks/02-waze-churn-softmax-vs-knn.ipynb) |
+| Classification tree | `ClassificationTree` | [03](notebooks/03-waze-churn-decision-tree.ipynb) |
+| Regression tree | `RegressionTree` | [09](notebooks/09-california-housing-linear-regression-and-trees.ipynb), and as the boosting base learner in [04](notebooks/04-waze-churn-ensembles.ipynb) |
+| Random forest | `RandomForest` (classification), `RandomForestRegressor` | [04](notebooks/04-waze-churn-ensembles.ipynb), [09](notebooks/09-california-housing-linear-regression-and-trees.ipynb) |
+| Gradient boosting (second ensemble) | `GradientBoostingBinaryClassifier` | [04](notebooks/04-waze-churn-ensembles.ipynb), [05](notebooks/05-waze-engineered-features.ipynb), [08](notebooks/08-waze-churn-model-selection.ipynb) |
+| Linear support vector machine | `LinearSVM` | [07](notebooks/07-waze-churn-svm-neural-network.ipynb) |
+| Neural network | `NeuralNetworkClassifier` | [07](notebooks/07-waze-churn-svm-neural-network.ipynb), [08](notebooks/08-waze-churn-model-selection.ipynb) |
+| Principal component analysis | `PCA` | [06](notebooks/06-waze-user-segments.ipynb), [10](notebooks/10-waze-unusual-users-dbscan.ipynb) |
+| k-means clustering | `KMeans` | [06](notebooks/06-waze-user-segments.ipynb), [10](notebooks/10-waze-unusual-users-dbscan.ipynb) |
+| DBSCAN | `DBSCAN` | [10](notebooks/10-waze-unusual-users-dbscan.ipynb) |
+
+| Notebook | Question |
 | --- | --- |
-| Product and data contract | [`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md), [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), [ADR 0002](docs/decisions/0002-waze-churn-dataset.md) |
-| Data boundary | `WazeChurnAdapter`: checksum-pinned CSV, schema and range validation, 700 unlabeled users dropped; `CaliforniaHousingAdapter` for the regression case study; constructed CI fixtures for both ([`data/README.md`](data/README.md)) |
-| Student algorithms | `LinearRegression` (least squares and ridge, exact SVD solver or gradient descent), `SoftmaxRegression` (gradient descent, L2, class weighting), `KNearestNeighborsClassifier` (blocked search for large data), `ClassificationTree` and `RegressionTree` (CART with rule export), `RandomForest` (bagging, feature sampling, out-of-bag estimates), `GradientBoostingBinaryClassifier` (log-loss boosting with Newton leaf steps), `LinearSVM` (hinge loss, subgradient descent), `NeuralNetworkClassifier` (backpropagation, Adam), and `KMeans` / `DBSCAN` / `PCA` (unsupervised) |
-| Evaluation | Shared holdout split, bootstrap intervals, F-beta threshold selection, `ThresholdedClassifier` |
-| Features and charts | `WazeFeatureBuilder` (13 engineered behavior features from my earlier analysis) and shared seaborn helpers in `dsm_project.visualization` (one theme, churn rates with 95% intervals) |
-| Tests | Analytic cases, gradient checks, failure modes, differential tests against scikit-learn, data-boundary tests |
-| Case studies | [02 — Waze churn: softmax vs k-NN](notebooks/02-waze-churn-softmax-vs-knn.ipynb); [03 — decision tree](notebooks/03-waze-churn-decision-tree.ipynb); [04 — ensembles](notebooks/04-waze-churn-ensembles.ipynb); [05 — engineered features](notebooks/05-waze-engineered-features.ipynb); [06 — user segments](notebooks/06-waze-user-segments.ipynb); [07 — SVM and neural network](notebooks/07-waze-churn-svm-neural-network.ipynb); [08 — model selection](notebooks/08-waze-churn-model-selection.ipynb); [09 — California housing: linear regression vs regression trees](notebooks/09-california-housing-linear-regression-and-trees.ipynb) (regression algorithms, second dataset); [10 — unusual users with DBSCAN](notebooks/10-waze-unusual-users-dbscan.ipynb); [01 — wine](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb) (algorithm verification on clean data) |
-| Churn API | `dsm-project serve-churn`: scores users with the promoted model (churn probability, outreach flag, behavior segment, out-of-range inputs) and writes every score to a SQLite prediction log with monitoring endpoints |
-| Model and operations | [Model card](docs/MODEL_CARD.md) (intended use, selection, test results by segment, monitoring), [operations plan](docs/OPERATIONS.md) (alerts, rollback, and a recorded incident drill that `scripts/incident_drill.py` repeats in CI), [package provenance](docs/COURSE_PACKAGE_PROVENANCE.md) |
-| Next | Documentation pass, then a refreshed Streamlit app on top of the API |
+| [01 - Wine warm-up](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb) | Do my logistic regression and k-NN match scikit-learn on clean, well-understood data? |
+| [02 - Churn baseline](notebooks/02-waze-churn-softmax-vs-knn.ipynb) | How well can a transparent model rank users by churn risk? |
+| [03 - Decision tree](notebooks/03-waze-churn-decision-tree.ipynb) | Do decision rules find churn structure that a linear score misses? |
+| [04 - Ensembles](notebooks/04-waze-churn-ensembles.ipynb) | Do random forests or gradient boosting do better than one tree or the baseline? |
+| [05 - Engineered features](notebooks/05-waze-engineered-features.ipynb) | Do behavior features from my earlier analysis help find churners? |
+| [06 - User segments](notebooks/06-waze-user-segments.ipynb) | Are there natural user segments, found without the churn label? |
+| [07 - SVM and neural network](notebooks/07-waze-churn-svm-neural-network.ipynb) | Does a margin-based model or a neural network find churners the others miss? |
+| [08 - Model selection](notebooks/08-waze-churn-model-selection.ipynb) | Which model goes to the PM, and how does it do on the sealed test set? |
+| [09 - California housing](notebooks/09-california-housing-linear-regression-and-trees.ipynb) | What sets a district's home value, and is the relationship linear? |
+| [10 - Unusual users](notebooks/10-waze-unusual-users-dbscan.ipynb) | Which users don't fit any usage pattern, and are they at higher risk? |
 
-### Headline result: the promoted model (sealed test set, 3,575 users)
+## Results
+
+### The promoted churn model (sealed test set, 3,575 users)
 
 Model selection (notebook 08) froze the choice on development data, then
 opened the test set once.
 
 | Model | Average precision (95% CI) | Recall at 0.25 | Precision at 0.25 | Users contacted | Value per 1,000 users* |
 | --- | --- | --- | --- | --- | --- |
-| Baseline (always "retained") | 0.177 | 0.00 | — | 0% | $0 |
-| **Student softmax regression (promoted, v1.0.0)** | **0.386 (0.35–0.43)** | **0.55** | **0.37** | **26%** | **$65 ($48–81)** |
+| Baseline (always "retained") | 0.177 | 0.00 | - | 0% | $0 |
+| **Logistic (softmax) regression (promoted, v1.0.0)** | **0.386 (0.35-0.43)** | **0.55** | **0.37** | **26%** | **$65 ($48-81)** |
 | Boosted stumps (finalist) | 0.380 | 0.57 | 0.38 | 27% | $68 |
 | Neural network (finalist) | 0.388 | 0.59 | 0.37 | 28% | $67 |
 
@@ -46,116 +79,115 @@ opened the test set once.
 rate, giving a break-even churn probability of 0.25. The real save rate, from
 an A/B test of the retention message, matters more than the model choice.
 
-The three finalists tie, so the simplest and most interpretable one was
+The three finalists tie, so the simplest and most interpretable model was
 promoted. Its probabilities are calibrated, so the cost-based threshold is
 meaningful, and its test score matches its development score (no selection
-optimism). The score rests on active days, driving days, and tenure. It
-reaches 90% of churners among occasional users but few among steady users,
-whose churners are still active that month. Activity and churn are measured in
-the same month, so these results show disengagement in progress, not early
-warning.
+optimism). The score rests on active days, driving days and tenure. It reaches
+90% of churners among occasional users but few among steady users, whose
+churners are still active that month. The full story is in the
+[model card](docs/MODEL_CARD.md).
 
-**Decision tree (development data only, test set kept sealed).** The best
-student tree (depth 4, at least 100 users per leaf) reaches cross-validated AP
-about 0.35 and loses to softmax regression on all 15 paired folds (by about
-0.04). Churn risk is close to additive in activity and tenure, so a single
-tree's thresholds add variance without adding signal. Its depth-3 rules are
-still a readable summary for a PM; the "inactive, newer, heavy driver" segment
-churns at about 48%, but it reappears in only 17 of 30 bootstrap refits.
+### What each case study found
 
-**Ensembles (development data only).** The best student random forest
-(100-user leaves) reaches AP about 0.38 and the best gradient boosting (depth-1
-stumps, 200 stages) about 0.39: both fix the single tree's variance, but
-neither beats softmax regression. Boosted stumps tie it (higher on 10 of 15
-paired folds, by 0.001 on average). Deeper boosting does worse, so the churn
-signal is additive. The stumps' learned curves show modest bends (risk falls
-fastest over the first ~10 active days; users with 200+ drives a month churn
-at 26% vs 17%), useful leads for engineered features.
+- **Every model family reaches the same ceiling** (average precision about
+  0.39): logistic regression, k-NN, boosting, the neural network, and the SVM
+  with balanced class weights. A single tree (about 0.35) and a random forest
+  (about 0.38) come close. Churners and stayers overlap heavily, and churn risk
+  is close to additive in activity and tenure, so the limit is the data, not
+  the algorithm (notebooks 02-04, 07).
+- **The SVM needs class weights:** without them it predicts "everyone stays",
+  because the hinge loss charges nothing beyond the margin (notebook 07).
+- **Frequency, not volume, separates loyal users from churners.** Low-frequency
+  drivers churn at about 35% and make up close to half of all churners, while
+  high-frequency drivers churn at about 5%. These features explain risk but do
+  not improve ranking, so the models keep the raw features (notebook 05).
+- **Three stable user segments, found without the churn label:** occasional
+  users (about 20%) churn at about 37% versus about 13% for both steady
+  segments, even though heavy users log six times the sessions of light users.
+  The segments divide a continuum (silhouette about 0.17) and are stable across
+  resamples (notebook 06).
+- **DBSCAN finds one dense population plus a 2% fringe** that churns at about
+  29% (95% CI 23-35%) versus about 17%, and holds most of the inconsistent
+  usage records (notebook 10).
 
-**Engineered features (development data only).** Building on my earlier
-analysis, I turned usage into behavior segments. **Consistency, not intensity,
-separates loyal users from churners:** professional drivers churn at about 7%
-and high-frequency drivers at about 5%, while low-frequency drivers churn at
-about 35% and make up close to half of all churners. Adding the features to
-the models does not improve ranking (softmax loses about 0.007 AP), because
-they re-express the raw activity and drive counts. So the models keep the raw
-features, and the segments become the PM-facing explanation layer.
+### Regression case study: California housing (sealed test set, 5,160 districts)
 
-**User segments (development data only).** Student k-means on log-scaled usage,
-without the churn label, finds three stable segments (bootstrap ARI about 0.97):
-occasional users (about 20%, median 3 active days), steady light users, and
-steady heavy users. Auditing with churn afterwards, **occasional users churn at
-about 37% versus about 13% for both steady segments**, even though heavy users
-log six times the sessions of light users: frequency, not volume, drives
-retention. Clusters are weakly separated (silhouette about 0.17), so the
-segments divide a continuum rather than discover distinct populations.
-
-**Unusual users with DBSCAN (development data, one check on test users).**
-Student DBSCAN on the same log-scaled usage finds **one dense population** in
-every reasonable setting, which confirms that the segments divide a continuum.
-About 2% of users (239) sit outside it: they open the app rarely but take long
-trips, most are under a year old, and 28% have months with drives but no
-driving days (6% of everyone else), a logging problem. **They churn at about
-29% (95% CI 23–35%) versus about 17%**; about half the gap is their segment
-mix. At the same flag size, the users farthest from a k-means center churn at
-only about 21%: density finds riskier users than distance. On the sealed test
-users, `DBSCAN.predict` flags 2.0%, who churn at about 33%.
-
-**Linear SVM and neural network (development data only).** With balanced class
-weights the student SVM comes within 0.003 AP of softmax regression, and a
-small regularized network (16 hidden units) ties it. Without class weights the
-SVM collapses to "everyone stays" (AP about 0.27): the hinge loss charges
-nothing beyond the margin, so on imbalanced, overlapping data its exact optimum
-has almost no weights. Every course family now reaches the same ceiling of
-AP about 0.39, strong evidence that the limit is the data, not the algorithm.
-
-**Regression case study: California housing (sealed test set, 5,160 districts).**
-Waze has no honest continuous target, so linear regression and regression
-trees answer their own question on the 1990 California census: what sets a
-district's median home value, and is the relationship linear?
-
-| Student model | Test RMSE (95% CI) | R² |
+| Model (mine) | Test RMSE (95% CI) | R² |
 | --- | --- | --- |
 | Baseline (mean value) | $117,200 | 0.00 |
-| Linear regression, raw features | $73,600 ($71,400–75,800) | 0.61 |
-| Linear regression, engineered features | $65,900 ($63,800–68,200) | 0.68 |
-| Regression tree, raw features | $62,100 ($60,000–64,100) | 0.72 |
-| **Regression tree, engineered features** | **$57,900 ($55,800–60,000)** | **0.76** |
+| Linear regression, raw features | $73,600 ($71,400-75,800) | 0.61 |
+| Linear regression, engineered features | $65,900 ($63,800-68,200) | 0.68 |
+| Regression tree, raw features | $62,100 ($60,000-64,100) | 0.72 |
+| Regression tree, engineered features | $57,900 ($55,800-60,000) | 0.76 |
+| **Random forest regressor, raw features** | **$49,700 ($47,700-51,500)** | **0.82** |
+| Reference: scikit-learn random forest | $50,700 ($48,700-52,500) | 0.81 |
 
-Income and location carry the explanation, but value peaks near two coastal
-cities, which one tilted plane cannot represent. Distances to San Francisco and
-Los Angeles let the same linear model recover much of it; a tree, which splits
-the map into regions and never extrapolates, does best. Ridge does not help
-with 15,000 districts and 8 features. Top-coded ($500k+) districts are the
-largest error for every model, a limit of the data.
+Income and location carry the explanation, but values peak near two coastal
+cities, which one tilted plane cannot represent. Distances to San Francisco
+and Los Angeles let the linear model recover part of it. Trees split the map
+into regions, and averaging 100 of them removes most of a single tree's
+variance (notebook 09).
 
-### Getting the data
+## Installation
 
-The dataset is public and its use was approved by the instructor. The CSV is
-not committed to this repository: download the Waze churn
-dataset from Kaggle and save it as `data/local/waze_dataset.csv`; the loader
-verifies its checksum. Without it, tests use a constructed fixture and skip
-the real-data notebook. The California housing data for notebook 09 download
-with one command (`uv run python scripts/download_california_housing.py`).
-See [`data/README.md`](data/README.md) for every dataset, its license, and
-its fixture.
-
-## Quick start
-
-Requires [uv](https://docs.astral.sh/uv/). From the repository root:
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12 (uv installs it if
+needed). From a fresh clone:
 
 ```bash
-uv sync --locked
-uv run python scripts/setup_project.py   # installs the "DSM Project" kernel
-uv run pytest -q                         # unit, differential, and notebook tests
-uv run ruff check src tests scripts
-uv run python scripts/train_churn_model.py   # rebuild the promoted model bundle (needs the CSV)
-uv run dsm-project serve-churn               # serve it at http://127.0.0.1:8000 (docs at /docs)
+git clone https://github.com/Jorgo-Rice/inde_577.git
+cd inde_577
+uv sync --locked                          # the exact locked environment
+uv run python scripts/setup_project.py    # registers the "DSM Project" notebook kernel
 ```
 
-Scoring a user (the response includes the model version, churn probability,
-outreach flag at the 0.25 threshold, segment, and any inputs outside the
-training range; every score is logged to `artifacts/predictions.sqlite`):
+## Running the tests
+
+```bash
+uv run pytest -q                          # unit, differential, and notebook tests
+uv run ruff check src tests scripts       # lint
+uv run python scripts/smoke_test.py       # train, save, serve, score, and log end to end
+uv run python scripts/incident_drill.py   # rehearse the API's failure modes
+```
+
+CI runs these same commands on every push and pull request
+([`.github/workflows/quality.yml`](.github/workflows/quality.yml)). Without
+the Waze CSV, the notebooks that need it are skipped and the tests use
+constructed fixtures.
+
+## Running the notebooks
+
+1. Get the data (next section). Notebook 01 needs nothing.
+2. Open a notebook in VS Code, or in any Jupyter you already use, and select
+   the **DSM Project** kernel.
+3. Run it from top to bottom.
+
+The notebooks find the project's `configs/` folder from either the repository
+root or `notebooks/`. To run every notebook headlessly:
+`uv run pytest -q tests/test_notebooks.py`. More detail is in
+[`notebooks/README.md`](notebooks/README.md).
+
+## Using the package and the API
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from dsm_project.algorithms import create_student_algorithm
+
+model = make_pipeline(
+    StandardScaler(),
+    create_student_algorithm("logistic_regression", l2_penalty=0.1),
+)
+model.fit(X_train, y_train)
+probabilities = model.predict_proba(X_test)
+```
+
+Serving the promoted model (needs the Waze CSV to train the bundle):
+
+```bash
+uv run python scripts/train_churn_model.py   # build artifacts/student-softmax-churn-1.0.0/
+uv run dsm-project serve-churn               # http://127.0.0.1:8000, docs at /docs
+```
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/score -H 'content-type: application/json' -d '{
@@ -164,81 +196,102 @@ curl -s -X POST http://127.0.0.1:8000/score -H 'content-type: application/json' 
              "total_navigations_fav2": 0, "driven_km_drives": 900,
              "duration_minutes_drives": 600, "activity_days": 3, "driving_days": 2,
              "device": "Android"}]}'
-curl -s http://127.0.0.1:8000/monitoring/summary
 ```
 
-Open the notebook in VS Code or Jupyter and select the **DSM Project** kernel.
+Each response gives the model version, churn probability, outreach flag at the
+0.25 threshold, behavior segment, and any inputs outside the training range.
+Every score is written to `artifacts/predictions.sqlite`, summarized at
+`/monitoring/summary`. See [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
-Using the student algorithms directly:
+## Data sources, licenses, and download
 
-```python
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from dsm_project.algorithms import create_student_algorithm
+Data files are **not committed**. Each is placed in `data/local/` (ignored by
+git) by a documented step, and its loader refuses a file whose SHA-256 differs
+from the pinned one. CI uses small constructed fixtures instead.
 
-model = make_pipeline(
-    StandardScaler(),
-    create_student_algorithm("softmax_regression", l2_penalty=0.1),
-)
-model.fit(X_train, y_train)
-probabilities = model.predict_proba(X_test)
+| Dataset | Source and license | How to get it | Card |
+| --- | --- | --- | --- |
+| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download the Waze churn dataset from Kaggle and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
+| California housing (1990 census) | Public census statistics via StatLib and scikit-learn | `uv run python scripts/download_california_housing.py` | [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) |
+| Wine recognition | UCI Machine Learning Repository (CC BY 4.0), bundled with scikit-learn | Nothing to download | [`configs/project.toml`](configs/project.toml) |
+
+The Waze data are synthetic and contain no personal information. Details on
+each dataset and its fixture are in [`data/README.md`](data/README.md).
+
+## Package organization
+
+```text
+src/dsm_project/
+├── algorithms/          every model: my implementations (student/), registry, baselines
+│   └── student/         linear_regression, logistic, neighbors, trees, ensembles, svm,
+│                        neural_network, unsupervised (k-means, PCA, DBSCAN)
+├── data/                validated, checksum-pinned dataset boundaries (Waze, California)
+├── experiments/         the single development/test split and scikit-learn references
+├── evaluation/          bootstrap intervals, thresholds, calibration, outreach value
+├── features.py          engineered Waze behavior features
+├── segments.py          named k-means user segments
+├── visualization.py     shared seaborn theme and churn-rate charts
+├── churn_model.py       the promoted model: training, versioned bundle, loader
+├── service/             FastAPI churn-risk API
+├── monitoring/          SQLite prediction log and monitoring summary
+└── artifacts/           model bundle persistence
 ```
 
-## Where things are
+Each subpackage is documented in [`src/dsm_project/README.md`](src/dsm_project/README.md),
+with more detail on the algorithms in
+[`algorithms/README.md`](src/dsm_project/algorithms/README.md) and
+[`algorithms/student/README.md`](src/dsm_project/algorithms/student/README.md).
+Every public class and function has a NumPy-style docstring.
 
-| Path | What it holds |
+| Other folders | What they hold |
 | --- | --- |
-| `src/dsm_project/algorithms/student/` | Student-authored algorithms, one module per family (`linear_regression.py`, `logistic.py`, `neighbors.py`, `trees.py`, `ensembles.py`, `svm.py`, `neural_network.py`, `unsupervised.py`) |
-| `src/dsm_project/data/waze.py` | Waze data boundary: validation, cleaning, encoding |
-| `src/dsm_project/data/california.py` | California housing boundary and engineered location features |
-| `scripts/download_california_housing.py` | Downloads the California housing data and checks its checksum |
-| `src/dsm_project/features.py` | Engineered behavior features (`WazeFeatureBuilder`) |
-| `src/dsm_project/segments.py` | Named behavior segments (`UserSegmenter`, student k-means) |
-| `src/dsm_project/visualization.py` | Shared seaborn theme and chart helpers |
-| `src/dsm_project/algorithms/registry.py` | The registry that connects student code to experiments |
-| `src/dsm_project/experiments/` | Shared split and evaluation boundary, scikit-learn reference models |
-| `src/dsm_project/evaluation/` | Bootstrap uncertainty, threshold selection, comparison tables |
-| `src/dsm_project/churn_model.py` | The promoted model, its decision threshold, training, and `ChurnScorer` for new users |
-| `src/dsm_project/service/churn.py` | Churn-risk API (`/score`, `/model`, `/monitoring/…`) |
-| `src/dsm_project/monitoring/prediction_log.py` | SQLite prediction log and monitoring summary |
-| `scripts/train_churn_model.py` | Rebuilds the versioned model bundle in `artifacts/` |
-| `scripts/incident_drill.py` | Rehearses the API's failure modes (bad release, log failure, incomplete bundle, drift) |
-| `configs/waze.toml` | Project configuration: data path and checksum, tasks, split seed |
-| `configs/waze_fixture.toml` | Same configuration pointed at the CI fixture |
-| `configs/project.toml` | Wine verification configuration |
-| `notebooks/` | Case-study notebooks (`00-…` is the course template) |
-| `examples/` | Completed course reference notebooks (not my work) |
-| `tests/` | Test suite; notebooks are executed in CI |
-| `docs/` | Product contract, dataset/model cards, decisions, and the [original template guide](docs/TEMPLATE_GUIDE.md) |
+| `notebooks/` | The ten case studies ([guide](notebooks/README.md)) |
+| `tests/` | The test suite, including notebook execution |
+| `scripts/` | Training, data download, fixtures, smoke test, incident drill |
+| `configs/` | Dataset paths, checksums, tasks and split seed for each dataset |
+| `docs/` | [Product contract](docs/PRODUCT_CONTRACT.md), dataset cards, [model card](docs/MODEL_CARD.md), [operations plan](docs/OPERATIONS.md), [decisions](docs/decisions/), [package provenance](docs/COURSE_PACKAGE_PROVENANCE.md) |
+| `docs/course/` | The course's assignment, standards and template guide ([index](docs/course/README.md)) |
 
-## Roadmap
+## Known limitations
 
-1. ~~Decision tree from scratch (lecture 14)~~ done: it does not recover
-   active churners and does not beat the linear baseline.
-2. ~~Ensembles (lecture 15)~~ done: random forest and gradient boosting
-   (verified against scikit-learn) close the single tree's gap; boosted
-   stumps tie the linear baseline.
-3. ~~Engineered features~~ done: clear PM segments (churn from about 5% to
-   35%) but no ranking gain, so models keep the raw features.
-4. ~~Engagement segmentation~~ done: three stable segments found without the
-   churn label; occasional users churn at about 37% versus about 13% for
-   steady users.
-5. ~~Linear SVM and neural network (lectures 11-12)~~ done: both tie the
-   linear baseline once set up for imbalance; every family meets the same
-   ceiling.
-6. ~~Model selection (lecture 16)~~ done: softmax regression promoted as
-   `student-softmax-churn` 1.0.0 with a cost-based threshold.
-7. Churn scoring product: ~~API with SQLite prediction logs and input
-   monitoring~~ done; next, a refreshed version of my Streamlit churn app on
-   top of it.
-8. ~~Regression case study (linear regression, ridge, regression trees on
-   California housing)~~ done: engineered features take the line from R² 0.61
-   to 0.68; the regression tree reaches 0.76.
-9. ~~DBSCAN on Waze usage~~ done: one dense population plus a 2% fringe that
-   churns at about 29% and holds most of the inconsistent usage records.
-10. ~~Model card and operations plan~~ done, with an incident drill whose
-    findings were fixed; next, README polish, the Streamlit app, and the
-    tagged release.
+- **Synthetic data.** The Waze users are generated, so patterns may reflect the
+  generator rather than real users. Results show how the methods behave, not
+  facts about Waze's users.
+- **Detection, not early warning.** Activity and churn are measured over the
+  same month, so the models detect disengagement in progress. There is one
+  snapshot per user, so neither forecasting nor drift over time can be tested.
+- **A low ceiling.** Every model reaches about 0.39 average precision. At the
+  chosen threshold the model reaches about half of churners and misses most
+  churners who are still active.
+- **Noisy measurements.** About a quarter of users imply driving speeds above
+  200 km/h, 18 have impossible lifetime totals, and 700 have no label. These
+  are documented and kept (or dropped, for the unlabeled), not fixed.
+- **Assumed economics.** The outreach threshold rests on illustrative costs and
+  an assumed 20% save rate. A real save rate would need an A/B test.
+- **Segments divide a continuum.** The k-means segments are stable and useful
+  for planning, but users do not form separate groups.
+- **Housing data are from 1990,** values are capped at $500,000, and the split
+  is random rather than spatial, so neighboring districts appear on both sides.
+- **Scope of my implementations.** They favor clarity over speed: pure NumPy,
+  single-threaded (100 regression trees on 15,480 rows take about 20 seconds).
+  The SVM and gradient boosting handle binary classification only, and k-NN
+  and the neural network are classifiers only.
 
-See [`ASSIGNMENT.md`](ASSIGNMENT.md), [`MILESTONES.md`](MILESTONES.md), and
-[`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) for the full course requirements.
+## Project documents
+
+| Document | Purpose |
+| --- | --- |
+| [`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md) | The user, the decision, the tasks, and what is out of scope |
+| [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) | Provenance, schema, validation, privacy and limits of each dataset |
+| [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | The promoted model: intended use, test results by segment, monitoring, rollback |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Service objectives, alerts, deployment, and a recorded incident drill |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records |
+| [`docs/COURSE_PACKAGE_PROVENANCE.md`](docs/COURSE_PACKAGE_PROVENANCE.md) | What came from the course template and what I built |
+| [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) | The course requirements, each with its evidence |
+
+## Status
+
+All ten case studies, the package, the promoted model, the API, and the model
+and operations documentation are complete. Remaining before the `v1.0.0`
+release: a Streamlit app for the PM on top of the API, and a final check from a
+fresh clone.

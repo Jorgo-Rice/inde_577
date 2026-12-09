@@ -31,7 +31,10 @@ def load_config(path: str | Path = "configs/example.toml") -> ProjectConfig:
     Parameters
     ----------
     path
-        Path to a project configuration file.
+        Path to a project configuration file. A relative path that does not
+        exist from the current directory is also looked up from each parent
+        directory, so ``"configs/waze.toml"`` works both from the repository
+        root and from a notebook kernel started in ``notebooks/``.
 
     Returns
     -------
@@ -46,7 +49,7 @@ def load_config(path: str | Path = "configs/example.toml") -> ProjectConfig:
         If required sections or fields are absent.
     """
 
-    config_path = Path(path)
+    config_path = _locate(Path(path))
     with config_path.open("rb") as stream:
         document = tomllib.load(stream)
 
@@ -68,3 +71,15 @@ def load_config(path: str | Path = "configs/example.toml") -> ProjectConfig:
         tasks={name: dict(value) for name, value in document["tasks"].items()},
         split=dict(document["split"]),
     )
+
+
+def _locate(path: Path) -> Path:
+    """Return ``path``, or the first parent-directory match for a relative path."""
+
+    if path.is_absolute() or path.exists():
+        return path
+    for parent in Path.cwd().resolve().parents:
+        candidate = parent / path
+        if candidate.is_file():
+            return candidate
+    return path

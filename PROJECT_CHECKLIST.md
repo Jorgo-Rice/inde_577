@@ -1,8 +1,9 @@
 # Project checklist
 
-Status of the course requirements, with where the evidence lives. Unchecked
-items are scheduled: the final documentation pass and the Streamlit app
-(issue #16), then the `v1.0.0` release (issue #17).
+Status of the course requirements, with where the evidence lives. The course's
+own requirement documents are in [`docs/course/`](docs/course/README.md).
+Unchecked items are scheduled: the Streamlit app (issue #16), then the
+`v1.0.0` release (issue #17).
 
 ## Required replacements
 
@@ -49,21 +50,24 @@ items are scheduled: the final documentation pass and the Streamlit app
 
 ## Required evidence
 
-- [ ] Every project notebook tells one coherent, self-contained story about an
+- [x] Every project notebook tells one coherent, self-contained story about an
       algorithm or justified mixture of algorithms on the chosen data.
-      (notebooks 01, 02, 05, 06, 08–10 done; stand-alone introductions for
-      03, 04, and 07 in the documentation pass)
-- [ ] Every **STUDENT WORK** prompt from the guided template has been replaced
-      with domain-specific reasoning, code, evidence, and conclusions. (the
-      unused `00-` template notebook is removed in the documentation pass)
+      (notebooks 01–10, each with its own data section, split, metric
+      definitions and commented code; `notebooks/README.md`)
+- [x] Every **STUDENT WORK** prompt from the guided template has been replaced
+      with domain-specific reasoning, code, evidence, and conclusions. (no
+      prompts remain, checked by `tests/test_repository_contract.py`; the
+      unused template notebook and the course's reference notebooks were
+      removed)
 - [x] Student notebooks under `notebooks/` follow the case-study standard and
       call reusable project-package code on the configured dataset.
 - [x] Each method report includes purposeful exploration, mathematical
       exposition, a baseline or trusted comparison, diagnostics, and limits.
 - [x] Unit, property, differential, integration, API, and system tests cover
       relevant risks.
-- [x] Example and project notebooks restart and run from top to bottom.
-      (executed by `tests/test_notebooks.py`)
+- [x] Project notebooks restart and run from top to bottom, from the
+      repository root or from `notebooks/`. (executed by
+      `tests/test_notebooks.py`)
 - [x] CI passes from a clean clone. (`.github/workflows/quality.yml` on every
       push; re-checked from a fresh clone before the release)
 - [x] Model-selection evidence retains losing candidates and baselines.

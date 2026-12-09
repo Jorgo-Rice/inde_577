@@ -10,7 +10,7 @@ Not applicable while the project is solo. Course-template infrastructure
 (configuration, data adapters, experiment runners, artifact, API, CI) is
 inherited from the template and credited to the course.
 
-## Individual vertical slices
+## Areas I built
 
 | Slice | Owned interfaces | Tests | Notebook |
 | --- | --- | --- | --- |
@@ -22,7 +22,8 @@ inherited from the template and credited to the course.
 | Unsupervised segmentation | `KMeans`, `PCA`, `UserSegmenter` | `tests/test_unsupervised.py`, `tests/test_segments.py` | notebook 06 |
 | Density-based clustering | `DBSCAN`, `k_distances`, `radius_neighborhoods` | `tests/test_dbscan.py` | notebook 10 |
 | Engineered features and charts | `WazeFeatureBuilder`, `engineer_features`, seaborn helpers in `visualization.py` | `tests/test_features.py`, `tests/test_visualization.py` | notebook 05 (and charts in 02–04) |
-| Ensembles | `RandomForest`, `GradientBoostingBinaryClassifier`, `RegressionTree`, `best_regression_split` | `tests/test_ensembles.py` | notebook 04 |
+| Ensembles | `RandomForest`, `RandomForestRegressor`, `GradientBoostingBinaryClassifier`, `RegressionTree`, `best_regression_split` | `tests/test_ensembles.py`, `tests/test_hardening_trees_ensembles.py` | notebooks 04, 09 |
+| Input validation | `_checks.py` (shared checks, `NotFittedError`) | `tests/test_hardening_*.py` | — |
 | Decision tree | `ClassificationTree`, `best_split`, `gini_impurity`, `entropy_impurity` | `tests/test_trees.py` | notebook 03 |
 | Regression case study | `LinearRegression`, `ridge_objective`, `RegressionTree` (on regression), `CaliforniaHousingAdapter`, `engineer_housing_features`, `haversine_km` | `tests/test_linear_regression.py`, `tests/test_california_data.py`, regression-tree tests in `tests/test_ensembles.py` | notebook 09 |
 | Waze data boundary | `WazeChurnAdapter`, `validate_waze_frame`, `prepare_waze_observations` | `tests/test_waze_data.py` | notebook 02 |
