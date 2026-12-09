@@ -1,9 +1,12 @@
 """Churn-risk API, scorer, and SQLite prediction log."""
 
 import json
+import shutil
 import sqlite3
+import stat
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -56,6 +59,7 @@ def client(bundle_dir, tmp_path) -> TestClient:
 def test_health_and_model_report_identity(client) -> None:
     health = client.get("/health").json()
     assert health["status"] == "ok"
+    assert health["prediction_log"] == "writable"
     assert health["model"] == {
         "name": MODEL_NAME,
         "version": MODEL_VERSION,
@@ -91,11 +95,12 @@ def test_every_score_is_logged_with_its_request(client, users) -> None:
     summary = client.get("/monitoring/summary").json()
     assert summary["predictions"] == 5
     assert summary["requests"] == 2
-    assert summary["by_model_version"] == [
-        {"model_version": MODEL_VERSION, "predictions": 5}
-    ]
     flagged = [r["flagged_for_outreach"] for r in first["results"] + second["results"]]
     assert summary["share_flagged"] == pytest.approx(np.mean(flagged))
+    [version] = summary["by_model_version"]
+    assert version["model_version"] == MODEL_VERSION
+    assert version["predictions"] == 5
+    assert version["share_flagged"] == pytest.approx(np.mean(flagged))
 
     recent = client.get("/monitoring/recent", params={"limit": 2}).json()
     assert [entry["request_id"] for entry in recent] == [second["request_id"]] * 2
@@ -217,6 +222,14 @@ def test_prediction_log_round_trip_and_empty_summary(tmp_path) -> None:
         {"segment": "Occasional users", "users": 2, "share_flagged": 1.0},
         {"segment": "Steady light users", "users": 1, "share_flagged": 0.0},
     ]
+    assert summary["by_model_version"] == [
+        {
+            "model_version": MODEL_VERSION,
+            "predictions": 3,
+            "share_flagged": pytest.approx(2 / 3),
+            "mean_churn_probability": pytest.approx(1 / 3),
+        }
+    ]
     with pytest.raises(ValueError, match="positive"):
         log.recent(0)
 
@@ -242,3 +255,74 @@ def test_scorer_rejects_bundles_that_are_not_churn_models(tmp_path) -> None:
     directory = save_bundle(result, dataset, config, tmp_path / "other")
     with pytest.raises(ValueError, match="Not a churn model bundle"):
         load_churn_scorer(directory)
+
+
+# --------------------------------------------------------------------------
+# Failures found in the incident drill (docs/OPERATIONS.md)
+# --------------------------------------------------------------------------
+
+
+def test_bundle_whose_threshold_disagrees_with_its_metadata_is_refused(
+    bundle_dir, tmp_path
+) -> None:
+    # The drill's bad release: estimator edited to 0.75, metadata still 0.25.
+    edited = shutil.copytree(bundle_dir, tmp_path / "edited")
+    estimator = joblib.load(edited / "model.joblib")
+    estimator.set_params(threshold=0.75)
+    joblib.dump(estimator, edited / "model.joblib")
+    with pytest.raises(ValueError, match="threshold mismatch"):
+        load_churn_scorer(edited)
+    with pytest.raises(ValueError, match="threshold mismatch"):
+        create_churn_app(edited, tmp_path / "log.sqlite")
+
+
+def test_bundle_without_its_segmenter_is_refused_clearly(bundle_dir, tmp_path) -> None:
+    incomplete = shutil.copytree(bundle_dir, tmp_path / "incomplete")
+    (incomplete / "segmenter.joblib").unlink()
+    with pytest.raises(FileNotFoundError, match="segmenter file"):
+        load_churn_scorer(incomplete)
+
+
+def test_health_reports_degraded_while_the_log_cannot_be_written(
+    bundle_dir, users, tmp_path
+) -> None:
+    log_path = tmp_path / "log.sqlite"
+    client = TestClient(create_churn_app(bundle_dir, log_path))
+    log_path.chmod(stat.S_IRUSR)  # the log file becomes read-only
+    try:
+        health = client.get("/health").json()
+        assert health["status"] == "degraded"
+        assert health["prediction_log"] == "unavailable"
+        assert client.post("/score", json={"users": users[:2]}).status_code == 503
+    finally:
+        log_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.post("/score", json={"users": users[:2]}).status_code == 200
+
+
+def test_summary_separates_a_new_version_from_the_old_one(tmp_path) -> None:
+    log = PredictionLog(tmp_path / "log.sqlite")
+
+    def entry(version: str, probability: float, threshold: float) -> LoggedPrediction:
+        return LoggedPrediction(
+            request_id=version,
+            scored_at="2026-12-08T00:00:00+00:00",
+            model_name=MODEL_NAME,
+            model_version=version,
+            user_id=None,
+            features={},
+            churn_probability=probability,
+            flagged=probability >= threshold,
+            segment="Occasional users",
+            out_of_range=[],
+        )
+
+    log.record([entry("1.0.0", p, 0.25) for p in (0.1, 0.3, 0.5, 0.7)])
+    log.record([entry("1.0.1", p, 0.75) for p in (0.1, 0.3, 0.5, 0.7)])
+    versions = {row["model_version"]: row for row in log.summary()["by_model_version"]}
+    assert versions["1.0.0"]["share_flagged"] == pytest.approx(0.75)
+    assert versions["1.0.1"]["share_flagged"] == pytest.approx(0.0)
+    # Same scores, so only the flag rate reveals the bad threshold.
+    assert versions["1.0.0"]["mean_churn_probability"] == pytest.approx(
+        versions["1.0.1"]["mean_churn_probability"]
+    )

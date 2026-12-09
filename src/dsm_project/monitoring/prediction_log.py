@@ -125,8 +125,33 @@ class PredictionLog:
             for row in rows
         ]
 
+    def is_writable(self) -> bool:
+        """Whether a prediction could be recorded right now.
+
+        Rewrites the database header's ``user_version`` with its own value
+        inside a transaction and rolls it back, so nothing changes, but a
+        read-only file, a missing directory, or a locked database shows up in
+        ``/health`` before a ``/score`` fails. (Taking the write lock alone does
+        not detect a read-only file; a write is needed.)
+        """
+
+        try:
+            with closing(sqlite3.connect(self.path, isolation_level=None)) as db:
+                db.execute("BEGIN IMMEDIATE")
+                version = int(db.execute("PRAGMA user_version").fetchone()[0])
+                db.execute(f"PRAGMA user_version = {version}")
+                db.execute("ROLLBACK")
+        except sqlite3.Error:
+            return False
+        return True
+
     def summary(self) -> dict[str, Any]:
-        """Totals for monitoring: volume, flag rate, scores, segments, drift."""
+        """Totals for monitoring: volume, flag rate, scores, segments, drift.
+
+        ``by_model_version`` repeats the flag rate and mean probability per
+        model version, so a newly deployed version can be compared with the
+        one it replaced even while their predictions share one log.
+        """
 
         with self._connect() as connection:
             totals = connection.execute(
@@ -144,8 +169,10 @@ class PredictionLog:
                 "FROM predictions GROUP BY segment ORDER BY segment"
             ).fetchall()
             versions = connection.execute(
-                "SELECT model_version, COUNT(*) AS predictions FROM predictions "
-                "GROUP BY model_version ORDER BY model_version"
+                "SELECT model_version, COUNT(*) AS predictions, "
+                "AVG(flagged) AS share_flagged, "
+                "AVG(churn_probability) AS mean_churn_probability "
+                "FROM predictions GROUP BY model_version ORDER BY model_version"
             ).fetchall()
             ranges = connection.execute(
                 "SELECT value AS feature, COUNT(*) AS predictions "

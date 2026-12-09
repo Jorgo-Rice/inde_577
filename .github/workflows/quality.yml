@@ -49,3 +49,6 @@ jobs:
 
       - name: Run end-to-end smoke path
         run: uv run python scripts/smoke_test.py
+
+      - name: Run incident drill
+        run: uv run python scripts/incident_drill.py
