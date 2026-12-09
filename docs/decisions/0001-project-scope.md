@@ -1,6 +1,7 @@
 # ADR 0001: Project scope
 
-- Status: proposed (for review with the instructor)
+- Status: accepted; the stand-in dataset part was superseded by
+  [ADR 0002](0002-waze-churn-dataset.md) (Waze churn), and the rest still holds
 - Date: 2026-11-13
 
 ## Context
@@ -41,3 +42,12 @@ built and reviewed now.
   structure is designed to carry over unchanged.
 - Revisit this decision when the dataset is chosen: some algorithm families
   may become inapplicable or newly relevant.
+
+## Outcome
+
+The dataset was chosen in ADR 0002, and every point above carried over: the
+wine notebook became notebook 01, a warm-up that verifies the models against
+scikit-learn; the same verification standard now covers all thirteen student
+estimators; and `split_supervised_task` draws the split for every supervised
+notebook. Regression, which Waze cannot support honestly, moved to a second
+dataset (California housing, notebook 09).

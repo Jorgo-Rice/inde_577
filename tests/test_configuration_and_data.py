@@ -66,3 +66,19 @@ def test_dataset_validation_detects_duplicate_identifiers() -> None:
 
     with pytest.raises(ValueError, match="must be unique"):
         duplicate_dataset.validate()
+
+
+def test_relative_config_is_found_from_a_subdirectory(monkeypatch) -> None:
+    root = Path(__file__).parents[1]
+    monkeypatch.chdir(root / "notebooks")
+    config = load_config("configs/example.toml")
+
+    assert config.path.resolve() == (root / "configs/example.toml").resolve()
+    assert config.root.resolve() == root.resolve()
+    assert len(load_project_dataset(config).observations) == 178
+
+
+def test_missing_config_still_raises(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        load_config("configs/does-not-exist.toml")

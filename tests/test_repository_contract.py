@@ -1,4 +1,4 @@
-"""Structural safeguards that keep the template student-ready."""
+"""Structural safeguards for the repository layout and project documents."""
 
 from pathlib import Path
 
@@ -7,22 +7,22 @@ import nbformat
 ROOT = Path(__file__).parents[1]
 
 
-def test_required_student_guidance_and_product_boundaries_exist() -> None:
+def test_required_project_documents_exist() -> None:
     required = (
-        "ASSIGNMENT.md",
-        "START_HERE.md",
-        "STUDENT_IMPLEMENTATION_GUIDE.md",
+        "README.md",
         "PROJECT_CHECKLIST.md",
-        "MILESTONES.md",
+        "docs/course/README.md",
+        "docs/course/ASSIGNMENT.md",
+        "docs/course/NOTEBOOK_CASE_STUDY_STANDARD.md",
+        "docs/DATASET_CARD_CALIFORNIA.md",
+        "docs/COURSE_PACKAGE_PROVENANCE.md",
+        "src/dsm_project/README.md",
+        "src/dsm_project/algorithms/README.md",
         "docs/PRODUCT_CONTRACT.md",
         "docs/DATASET_CARD.md",
         "docs/MODEL_CARD.md",
         "docs/OPERATIONS.md",
-        "docs/NOTEBOOK_CASE_STUDY_STANDARD.md",
-        "docs/PUBLIC_DATA_SOURCES.md",
-        "configs/student.toml.example",
         "notebooks/README.md",
-        "notebooks/00-guided-case-study-template.ipynb",
         "Dockerfile",
         "compose.yaml",
         "src/dsm_project/algorithms/student/README.md",
@@ -31,21 +31,9 @@ def test_required_student_guidance_and_product_boundaries_exist() -> None:
         assert (ROOT / relative_path).is_file(), relative_path
 
 
-def test_examples_request_the_named_project_kernel() -> None:
-    notebooks = sorted((ROOT / "examples").glob("**/*.ipynb"))
-    assert len(notebooks) >= 10
-    for path in notebooks:
-        notebook = nbformat.read(path, as_version=4)
-        assert notebook.metadata.kernelspec.name == "dsm-project"
-
-
 def test_student_notebooks_replace_template_prompts() -> None:
-    student_notebooks = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    project_notebooks = [
-        path
-        for path in student_notebooks
-        if path.name != "00-guided-case-study-template.ipynb"
-    ]
+    project_notebooks = sorted((ROOT / "notebooks").glob("*.ipynb"))
+    assert project_notebooks
     for path in project_notebooks:
         notebook = nbformat.read(path, as_version=4)
         markdown = "\n".join(

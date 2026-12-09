@@ -7,7 +7,7 @@ not sampled) that let CI run every data path without the real files.
 
 | Dataset | Used for | How to get it | License | Card |
 | --- | --- | --- | --- | --- |
-| Waze user churn (synthetic) | Main project: churn risk, segments (notebooks 02–08) | Download the Waze churn dataset from Kaggle and save it as `data/local/waze_dataset.csv` | Public Kaggle dataset; use approved by the instructor | [`docs/DATASET_CARD.md`](../docs/DATASET_CARD.md) |
+| Waze user churn (synthetic) | Main project: churn risk, segments, unusual users (notebooks 02–08, 10) | Download the Waze churn dataset from Kaggle and save it as `data/local/waze_dataset.csv` | Public Kaggle dataset; use approved by the instructor | [`docs/DATASET_CARD.md`](../docs/DATASET_CARD.md) |
 | California housing (1990 census) | Linear regression and regression trees (notebook 09) | `uv run python scripts/download_california_housing.py` | Public census statistics via StatLib and scikit-learn | [`docs/DATASET_CARD_CALIFORNIA.md`](../docs/DATASET_CARD_CALIFORNIA.md) |
 | Wine recognition | Algorithm verification on clean data (notebook 01) | Bundled with scikit-learn; nothing to download | CC BY 4.0 (UCI) | [`configs/project.toml`](../configs/project.toml) |
 

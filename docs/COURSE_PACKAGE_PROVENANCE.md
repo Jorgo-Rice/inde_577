@@ -41,7 +41,9 @@ From the template, kept with small changes:
 student models work in pipelines and cross-validation), `StandardScaler`,
 pipelines, cross-validation splitters, metrics, and the **reference
 implementations** that student algorithms are tested against. It is never
-called inside a student algorithm's fitting or prediction math. FastAPI and
+called inside a student algorithm's fitting or prediction math (the one
+exception is `r2_score`, used to report the regression forest's out-of-bag
+score after fitting). FastAPI and
 pydantic serve and validate the API; NumPy and pandas do the numerics;
 matplotlib and seaborn draw the figures.
 
@@ -51,7 +53,7 @@ Everything below is mine, written for this project:
 
 | Area | Components | Why it lives here |
 | --- | --- | --- |
-| Student algorithms | `algorithms/student/`: `LinearRegression`, `SoftmaxRegression`, `KNearestNeighborsClassifier`, `ClassificationTree`, `RegressionTree`, `RandomForest`, `GradientBoostingBinaryClassifier`, `LinearSVM`, `NeuralNetworkClassifier`, `KMeans`, `DBSCAN`, `PCA` | The course requires student implementations; each is registered in `algorithms/registry.py` and tested against analytic cases and scikit-learn |
+| Student algorithms | `algorithms/student/`: `LinearRegression`, `SoftmaxRegression`, `KNearestNeighborsClassifier`, `ClassificationTree`, `RegressionTree`, `RandomForest`, `RandomForestRegressor`, `GradientBoostingBinaryClassifier`, `LinearSVM`, `NeuralNetworkClassifier`, `KMeans`, `DBSCAN`, `PCA`, and the shared input checks in `_checks.py` | The course requires student implementations; each is registered in `algorithms/registry.py` and tested against analytic cases and scikit-learn |
 | Data boundaries | `data/waze.py`, `data/california.py` | Checksums, validation, and quirk reports specific to these datasets |
 | Features and segments | `features.py`, `segments.py` | Waze-specific behavior features and named k-means segments |
 | Evaluation | `evaluation/uncertainty.py`, `thresholds.py`, `decisions.py`, `comparison.py` | Bootstrap intervals, cost-based thresholds, and calibration for the churn decision |

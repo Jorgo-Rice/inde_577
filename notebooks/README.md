@@ -1,44 +1,49 @@
-# Student project case studies
+# Case-study notebooks
 
-This directory holds the applied scientific narrative of the project. Begin by reading
-[`ASSIGNMENT.md`](../ASSIGNMENT.md), then duplicate
-`00-guided-case-study-template.ipynb` for each coherent investigation.
+Each notebook is one complete investigation that answers one question. Each
+can be read on its own: it states the question, describes its data (source,
+features, split), explains the mathematics, imports the models from
+`dsm_project`, evaluates them with defined metrics, and ends with
+limitations and a conclusion. Every code cell has comments explaining what it
+does and why.
 
-## What “one notebook” means
+| Notebook | Question | Algorithms (mine) | Data |
+| --- | --- | --- | --- |
+| [01](01-wine-cultivar-softmax-vs-knn.ipynb) | Warm-up: do my logistic (softmax) regression and k-NN match scikit-learn on clean data? | Logistic (softmax) regression, k-NN | UCI Wine |
+| [02](02-waze-churn-softmax-vs-knn.ipynb) | How well can a transparent model rank Waze users by churn risk? | Logistic (softmax) regression, k-NN | Waze |
+| [03](03-waze-churn-decision-tree.ipynb) | Do decision rules find churn structure that a linear score misses? | Classification tree | Waze |
+| [04](04-waze-churn-ensembles.ipynb) | Do random forests or gradient boosting beat a single tree and the linear baseline? | Random forest, gradient boosting (regression trees as base learners) | Waze |
+| [05](05-waze-engineered-features.ipynb) | Do behavior features from my earlier analysis help find churners? | Logistic (softmax) regression, gradient boosting | Waze |
+| [06](06-waze-user-segments.ipynb) | Are there natural user segments, found without the churn label? | k-means, PCA | Waze |
+| [07](07-waze-churn-svm-neural-network.ipynb) | Does a margin-based model or a neural network find churners the others miss? | Linear SVM, neural network | Waze |
+| [08](08-waze-churn-model-selection.ipynb) | Which model goes to the product manager, and how does it do on the sealed test set? | Logistic (softmax) regression, gradient boosting, neural network | Waze |
+| [09](09-california-housing-linear-regression-and-trees.ipynb) | What sets a district's home value, and is the relationship linear? | Linear regression (and ridge), regression tree, random forest regressor | California housing |
+| [10](10-waze-unusual-users-dbscan.ipynb) | Which users don't fit any usage pattern, and are they at higher risk? | DBSCAN (with PCA and k-means for comparison) | Waze |
 
-A notebook is not automatically one algorithm and it is not automatically one
-course week. It is one complete, readable investigation that uses data
-analysis and machine learning to answer one real-world or scientific question.
-It may:
+## Running them
 
-- teach and evaluate one algorithm in depth;
-- compare several algorithms that answer the same question; or
-- compose methods into a justified pipeline.
+```bash
+uv sync --locked
+uv run python scripts/setup_project.py   # registers the "DSM Project" Jupyter kernel
+uv run jupyter lab                       # or open the notebooks in VS Code
+```
 
-For example, a regression notebook might compare a student linear model with a
-tree ensemble because the scientific question is whether nonlinear structure
-materially improves prediction. A representation notebook might use PCA before
-clustering because the question concerns stable low-dimensional structure.
+Select the **DSM Project** kernel and run a notebook from top to bottom.
+Notebooks find the project root on their own, so they work from any working
+directory inside the repository.
 
-Split the work when methods answer unrelated questions. Combine it when the
-comparison itself is the story. Do not force every course algorithm onto data
-for which it is meaningless; explain the incompatibility in the project scope.
+**Data.** Notebook 01 uses data bundled with scikit-learn. Notebook 09
+downloads the California housing data with
+`uv run python scripts/download_california_housing.py`. The Waze notebooks
+need the Kaggle CSV at `data/local/waze_dataset.csv`; see
+[`data/README.md`](../data/README.md). Notebooks that need a file that is
+missing declare it in their metadata, and the test suite skips them instead of
+failing.
 
-## How to use the template
+**Testing.** `uv run pytest -q tests/test_notebooks.py` executes every notebook
+in a fresh kernel and checks its structure (title, markdown and code cells,
+imports from `dsm_project`, balanced math delimiters). CI runs the same tests
+on every pull request.
 
-1. Copy `00-guided-case-study-template.ipynb` to a numbered, descriptive name,
-   such as `02-linear-and-tree-regression.ipynb`.
-2. Replace every **STUDENT WORK** prompt. Do not leave the example question,
-   configuration, figure, metric, or interpretation unchanged.
-3. Implement reusable behavior in `src/dsm_project/` and tests in `tests/`.
-4. Import that behavior into the notebook through the public package API.
-5. Restart the kernel and run the complete notebook from top to bottom.
-6. Ask a teammate to review both the scientific argument and package code.
-
-The notebook must stand on its own: define notation, explain why code is being
-run, interpret every important result, and state limitations. A reader should
-not need the lecture or commit history to understand the investigation.
-
-Reference reports under `examples/` show completed course-topic stories. They
-are models of reasoning, not submissions. Follow the full
-[`notebook case-study standard`](../docs/NOTEBOOK_CASE_STUDY_STANDARD.md).
+The notebooks follow the course's
+[case-study standard](../docs/course/NOTEBOOK_CASE_STUDY_STANDARD.md).
