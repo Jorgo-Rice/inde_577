@@ -27,7 +27,8 @@ reproducible system (versioned artifact, API, logs, CI).
 | Tests | Analytic cases, gradient checks, failure modes, differential tests against scikit-learn, data-boundary tests |
 | Case studies | [02 — Waze churn: softmax vs k-NN](notebooks/02-waze-churn-softmax-vs-knn.ipynb); [03 — decision tree](notebooks/03-waze-churn-decision-tree.ipynb); [04 — ensembles](notebooks/04-waze-churn-ensembles.ipynb); [05 — engineered features](notebooks/05-waze-engineered-features.ipynb); [06 — user segments](notebooks/06-waze-user-segments.ipynb); [07 — SVM and neural network](notebooks/07-waze-churn-svm-neural-network.ipynb); [08 — model selection](notebooks/08-waze-churn-model-selection.ipynb); [09 — California housing: linear regression vs regression trees](notebooks/09-california-housing-linear-regression-and-trees.ipynb) (regression algorithms, second dataset); [10 — unusual users with DBSCAN](notebooks/10-waze-unusual-users-dbscan.ipynb); [01 — wine](notebooks/01-wine-cultivar-softmax-vs-knn.ipynb) (algorithm verification on clean data) |
 | Churn API | `dsm-project serve-churn`: scores users with the promoted model (churn probability, outreach flag, behavior segment, out-of-range inputs) and writes every score to a SQLite prediction log with monitoring endpoints |
-| Next | A refreshed Streamlit app on top of the API |
+| Model and operations | [Model card](docs/MODEL_CARD.md) (intended use, selection, test results by segment, monitoring), [operations plan](docs/OPERATIONS.md) (alerts, rollback, and a recorded incident drill that `scripts/incident_drill.py` repeats in CI), [package provenance](docs/COURSE_PACKAGE_PROVENANCE.md) |
+| Next | Documentation pass, then a refreshed Streamlit app on top of the API |
 
 ### Headline result: the promoted model (sealed test set, 3,575 users)
 
@@ -201,6 +202,7 @@ probabilities = model.predict_proba(X_test)
 | `src/dsm_project/service/churn.py` | Churn-risk API (`/score`, `/model`, `/monitoring/…`) |
 | `src/dsm_project/monitoring/prediction_log.py` | SQLite prediction log and monitoring summary |
 | `scripts/train_churn_model.py` | Rebuilds the versioned model bundle in `artifacts/` |
+| `scripts/incident_drill.py` | Rehearses the API's failure modes (bad release, log failure, incomplete bundle, drift) |
 | `configs/waze.toml` | Project configuration: data path and checksum, tasks, split seed |
 | `configs/waze_fixture.toml` | Same configuration pointed at the CI fixture |
 | `configs/project.toml` | Wine verification configuration |
@@ -234,7 +236,9 @@ probabilities = model.predict_proba(X_test)
    to 0.68; the regression tree reaches 0.76.
 9. ~~DBSCAN on Waze usage~~ done: one dense population plus a 2% fringe that
    churns at about 29% and holds most of the inconsistent usage records.
-10. Model card, operations plan, README polish, and the tagged release.
+10. ~~Model card and operations plan~~ done, with an incident drill whose
+    findings were fixed; next, README polish, the Streamlit app, and the
+    tagged release.
 
 See [`ASSIGNMENT.md`](ASSIGNMENT.md), [`MILESTONES.md`](MILESTONES.md), and
 [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) for the full course requirements.

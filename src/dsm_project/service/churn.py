@@ -3,7 +3,9 @@
 Endpoints
 ---------
 ``GET /health``
-    Liveness plus the identity of the model being served.
+    Liveness, whether the prediction log can be written (``"degraded"`` when
+    it cannot, since scoring would then fail), and the identity of the model
+    being served.
 ``GET /model``
     The bundle's metadata: version, threshold policy, test results, data
     checksum, source revision, segments, and training input ranges.
@@ -137,7 +139,14 @@ def create_churn_app(artifact_directory: str | Path, log_path: str | Path) -> Fa
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        return {"status": "ok", "model": identity.model_dump()}
+        # "degraded" while the prediction log cannot be written: /score would
+        # refuse every request with 503 until the log is restored.
+        log_ok = prediction_log.is_writable()
+        return {
+            "status": "ok" if log_ok else "degraded",
+            "prediction_log": "writable" if log_ok else "unavailable",
+            "model": identity.model_dump(),
+        }
 
     @app.get("/model")
     def model_metadata() -> dict[str, Any]:

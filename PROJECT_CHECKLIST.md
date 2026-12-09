@@ -1,48 +1,76 @@
 # Project checklist
 
+Status of the course requirements, with where the evidence lives. Unchecked
+items are scheduled: the final documentation pass and the Streamlit app
+(issue #16), then the `v1.0.0` release (issue #17).
+
 ## Required replacements
 
-- [ ] Replace the template title and description with the product identity.
-- [ ] Identify intended users, supported decisions, and prohibited uses.
-- [ ] Complete the dataset card and product contract.
-- [ ] Replace the example dataset configuration with project data adapters.
-- [ ] Define at least one regression, one classification, and one unsupervised
+- [x] Replace the template title and description with the product identity.
+      (`README.md`)
+- [x] Identify intended users, supported decisions, and prohibited uses.
+      (`docs/PRODUCT_CONTRACT.md`, `docs/MODEL_CARD.md`)
+- [x] Complete the dataset card and product contract. (`docs/DATASET_CARD.md`,
+      `docs/DATASET_CARD_CALIFORNIA.md`, `docs/PRODUCT_CONTRACT.md`)
+- [x] Replace the example dataset configuration with project data adapters.
+      (`configs/waze.toml`, `configs/california.toml`, `data/waze.py`,
+      `data/california.py`)
+- [x] Define at least one regression, one classification, and one unsupervised
       or representation-learning task when the domain supports them.
-- [ ] Explain every algorithm exclusion or incompatibility.
-- [ ] Define leakage-resistant development and final-evaluation boundaries.
-- [ ] Record individual and shared team ownership.
+      (Waze churn classification, Waze segments and unusual users, California
+      housing regression)
+- [x] Explain every algorithm exclusion or incompatibility. (task-algorithm
+      matrix in `docs/PRODUCT_CONTRACT.md`, ADR 0002)
+- [x] Define leakage-resistant development and final-evaluation boundaries.
+      (`split_supervised_task`, evaluation contract in `docs/PRODUCT_CONTRACT.md`)
+- [x] Record individual and shared team ownership. (`docs/TEAM_OWNERSHIP.md`)
 
 ## Required implementation
 
-- [ ] Course algorithms are student-authored under
+- [x] Course algorithms are student-authored under
       `src/dsm_project/algorithms/student/` and entered through the registry.
-- [ ] Each student algorithm is compared against an analytic result, a trusted
+- [x] Each student algorithm is compared against an analytic result, a trusted
       reference implementation, or both; agreement is tested, not assumed.
-- [ ] Reusable data, feature, experiment, evaluation, and service code is in
+- [x] Reusable data, feature, experiment, evaluation, and service code is in
       `src/dsm_project/`.
-- [ ] Every applicable course algorithm runs through a documented interface.
-- [ ] Trusted-library references are visibly distinguished from student code
-      in source, results, notebooks, and the final presentation.
-- [ ] Training emits a versioned artifact with configuration and provenance.
-- [ ] The API validates inputs and reports model identity.
-- [ ] The user-facing interface answers a defined user need.
-- [ ] Structured logs and operational metrics support failure diagnosis.
+- [x] Every applicable course algorithm runs through a documented interface.
+      (`create_student_algorithm`, scikit-learn estimator API)
+- [x] Trusted-library references are visibly distinguished from student code
+      in source, results, notebooks, and the final presentation. (labeled
+      "reference" or "trusted" in every notebook table; there is no oral
+      presentation this term, and the README carries the story)
+- [x] Training emits a versioned artifact with configuration and provenance.
+      (`scripts/train_churn_model.py`, `docs/MODEL_CARD.md`)
+- [x] The API validates inputs and reports model identity. (`service/churn.py`)
+- [ ] The user-facing interface answers a defined user need. (API done; the
+      Streamlit app for the PM is the final step, issue #16)
+- [x] Structured logs and operational metrics support failure diagnosis.
+      (`docs/OPERATIONS.md`, `scripts/incident_drill.py`)
 
 ## Required evidence
 
 - [ ] Every project notebook tells one coherent, self-contained story about an
       algorithm or justified mixture of algorithms on the chosen data.
+      (notebooks 01, 02, 05, 06, 08–10 done; stand-alone introductions for
+      03, 04, and 07 in the documentation pass)
 - [ ] Every **STUDENT WORK** prompt from the guided template has been replaced
-      with domain-specific reasoning, code, evidence, and conclusions.
-- [ ] Student notebooks under `notebooks/` follow the case-study standard and
+      with domain-specific reasoning, code, evidence, and conclusions. (the
+      unused `00-` template notebook is removed in the documentation pass)
+- [x] Student notebooks under `notebooks/` follow the case-study standard and
       call reusable project-package code on the configured dataset.
-- [ ] Each method report includes purposeful exploration, mathematical
+- [x] Each method report includes purposeful exploration, mathematical
       exposition, a baseline or trusted comparison, diagnostics, and limits.
-- [ ] Unit, property, differential, integration, API, and system tests cover
+- [x] Unit, property, differential, integration, API, and system tests cover
       relevant risks.
-- [ ] Example and project notebooks restart and run from top to bottom.
-- [ ] CI passes from a clean clone.
-- [ ] Model-selection evidence retains losing candidates and baselines.
-- [ ] Final-test evidence is produced only after selection is frozen.
-- [ ] Limitations, responsible use, rollback, and incident response are written.
+- [x] Example and project notebooks restart and run from top to bottom.
+      (executed by `tests/test_notebooks.py`)
+- [x] CI passes from a clean clone. (`.github/workflows/quality.yml` on every
+      push; re-checked from a fresh clone before the release)
+- [x] Model-selection evidence retains losing candidates and baselines.
+      (notebook 08)
+- [x] Final-test evidence is produced only after selection is frozen.
+      (notebook 08, one sealed-test evaluation)
+- [x] Limitations, responsible use, rollback, and incident response are written.
+      (`docs/MODEL_CARD.md`, `docs/OPERATIONS.md`)
 - [ ] The final release identifies source, data, configuration, and model versions.
+      (the `v1.0.0` tag, issue #17)

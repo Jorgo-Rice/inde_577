@@ -208,7 +208,21 @@ class ChurnScorer:
 
 
 def load_churn_scorer(directory: str | Path) -> ChurnScorer:
-    """Load a bundle written by :func:`train_churn_model` and check its contract."""
+    """Load a bundle written by :func:`train_churn_model` and check its contract.
+
+    The service refuses to start (fails closed) rather than serve a bundle whose
+    parts disagree: the segmenter file must be present, and the estimator's
+    decision threshold must equal the ``decision_threshold`` in the metadata,
+    so the identity the API reports is the rule it actually applies.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the model, metadata, or segmenter file is missing.
+    ValueError
+        If the metadata lacks churn fields, the features differ from the Waze
+        feature contract, or the thresholds disagree.
+    """
 
     bundle = load_bundle(directory)
     metadata = bundle.metadata
@@ -222,5 +236,18 @@ def load_churn_scorer(directory: str | Path) -> ChurnScorer:
         raise ValueError(f"Not a churn model bundle; missing: {sorted(missing)}")
     if tuple(metadata["feature_names"]) != FEATURE_COLUMNS:
         raise ValueError("Bundle features do not match the Waze feature contract")
-    segmenter = joblib.load(Path(directory) / metadata["segmenter"]["file"])
+    recorded = float(metadata["decision_threshold"])
+    applied = getattr(bundle.estimator, "threshold", None)
+    if applied is None or not np.isclose(float(applied), recorded):
+        raise ValueError(
+            f"Bundle threshold mismatch: metadata says {recorded}, "
+            f"the estimator applies {applied}; rebuild the bundle with "
+            "scripts/train_churn_model.py"
+        )
+    segmenter_path = Path(directory) / metadata["segmenter"]["file"]
+    if not segmenter_path.is_file():
+        raise FileNotFoundError(
+            f"Incomplete churn bundle: segmenter file {segmenter_path.name} is missing"
+        )
+    segmenter = joblib.load(segmenter_path)
     return ChurnScorer(bundle.estimator, segmenter, metadata)
