@@ -18,6 +18,7 @@ from dsm_project.algorithms.student import (
     LinearSVM,
     NeuralNetworkClassifier,
     RandomForest,
+    RandomForestRegressor,
     RegressionTree,
     SoftmaxRegression,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "NeuralNetworkClassifier",
     "PCA",
     "RandomForest",
+    "RandomForestRegressor",
     "RegressionTree",
     "SoftmaxRegression",
     "create_student_algorithm",

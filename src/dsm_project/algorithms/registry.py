@@ -17,6 +17,7 @@ from dsm_project.algorithms.student import (
     LinearSVM,
     NeuralNetworkClassifier,
     RandomForest,
+    RandomForestRegressor,
     RegressionTree,
     SoftmaxRegression,
 )
@@ -35,9 +36,13 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "k_nearest_neighbors": KNearestNeighborsClassifier,
     "linear_regression": LinearRegression,
     "linear_svm": LinearSVM,
+    # Softmax regression with two classes is binary logistic regression; the
+    # alias makes the course name discoverable.
+    "logistic_regression": SoftmaxRegression,
     "neural_network": NeuralNetworkClassifier,
     "pca": PCA,
     "random_forest": RandomForest,
+    "random_forest_regressor": RandomForestRegressor,
     "regression_tree": RegressionTree,
     "softmax_regression": SoftmaxRegression,
 }

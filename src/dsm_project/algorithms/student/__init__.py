@@ -1,12 +1,15 @@
-"""Student-owned algorithm implementations.
+"""My from-scratch implementations of the course algorithms.
 
-Add course algorithms here, then expose them through
-``dsm_project.algorithms.registry.STUDENT_ALGORITHMS``.
+Every estimator follows the scikit-learn estimator interface (``fit``,
+``predict``, ``get_params``/``set_params``) but does its own fitting math in
+NumPy; scikit-learn supplies only base classes and mixins. Each one is also
+registered by name in ``dsm_project.algorithms.registry.STUDENT_ALGORITHMS``.
 """
 
 from dsm_project.algorithms.student.ensembles import (
     GradientBoostingBinaryClassifier,
     RandomForest,
+    RandomForestRegressor,
 )
 from dsm_project.algorithms.student.linear_regression import LinearRegression
 from dsm_project.algorithms.student.logistic import SoftmaxRegression
@@ -27,6 +30,7 @@ __all__ = [
     "NeuralNetworkClassifier",
     "PCA",
     "RandomForest",
+    "RandomForestRegressor",
     "RegressionTree",
     "SoftmaxRegression",
 ]

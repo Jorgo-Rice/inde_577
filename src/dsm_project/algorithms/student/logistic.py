@@ -1,4 +1,9 @@
-"""Multinomial logistic (softmax) regression fitted by batch gradient descent.
+"""Logistic regression (binary and multinomial) fitted by batch gradient descent.
+
+:class:`SoftmaxRegression` is this package's **logistic regression**
+classifier. It implements multinomial logistic regression (also called
+softmax regression); with two classes it is exactly ordinary binary logistic
+regression, as shown below.
 
 Mathematical contract
 ---------------------
@@ -33,6 +38,27 @@ Unweighted fitting is the case :math:`s_i = 1`. Class weighting sets
 :math:`s_i` from the label of row ``i`` so that a rare class (such as churned
 users) contributes as much to the objective as a common one.
 
+Binary case: logistic regression
+--------------------------------
+For :math:`K = 2` write :math:`z_{ik} = x_i^\\top w_k + b_k`. Dividing the
+numerator and denominator of the softmax by :math:`e^{z_{i1}}` gives
+
+.. math::
+
+    P_{i1} = \\frac{e^{z_{i1}}}{e^{z_{i0}} + e^{z_{i1}}}
+           = \\frac{1}{1 + e^{-(z_{i1} - z_{i0})}}
+           = \\sigma\\!\\left(x_i^\\top w + b\\right),
+    \\qquad w = w_1 - w_0,\\; b = b_1 - b_0,
+
+where :math:`\\sigma(t) = 1 / (1 + e^{-t})` is the logistic (sigmoid)
+function, and :math:`P_{i0} = 1 - P_{i1}`. The cross-entropy becomes the
+binary log-loss :math:`-[y_i \\log \\sigma(\\cdot) + (1 - y_i) \\log(1 -
+\\sigma(\\cdot))]`, so the two-class model is binary logistic regression with
+log-odds :math:`\\log(P_{i1} / P_{i0}) = x_i^\\top w + b`, which is what
+:meth:`SoftmaxRegression.decision_function` returns for two classes.
+
+Optimization and comparison with scikit-learn
+---------------------------------------------
 ``J`` is convex, so batch gradient descent with a small enough step size
 converges to a global minimizer. With ``l2_penalty > 0`` the minimizer is
 unique, which makes a differential comparison with scikit-learn's
@@ -45,18 +71,44 @@ is ``C = 2 / (S * l2_penalty)``. Predicted probabilities are identical.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Self
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from sklearn.base import BaseEstimator, ClassifierMixin
 
+from dsm_project.algorithms.student._checks import (
+    check_classification_targets,
+    check_feature_count,
+    check_features,
+    check_fitted,
+    check_int,
+    check_real,
+)
+
 
 def softmax(scores: ArrayLike) -> NDArray[np.float64]:
     """Return row-wise softmax probabilities computed in a numerically stable way.
 
-    Subtracting each row's maximum leaves the result unchanged mathematically
-    but prevents ``exp`` from overflowing for large scores.
+    Computes :math:`P_{ik} = e^{z_{ik}} / \\sum_j e^{z_{ij}}`. Subtracting each
+    row's maximum leaves the result unchanged mathematically but prevents
+    ``exp`` from overflowing for large scores.
+
+    Parameters
+    ----------
+    scores : array-like of shape (n, K)
+        Class scores :math:`z`, one row per observation.
+
+    Returns
+    -------
+    ndarray of shape (n, K)
+        Probabilities; each row is nonnegative and sums to one.
+
+    Raises
+    ------
+    ValueError
+        If ``scores`` is not two-dimensional.
     """
 
     array = np.asarray(scores, dtype=float)
@@ -77,26 +129,33 @@ def cross_entropy_objective(
 ) -> tuple[float, NDArray[np.float64], NDArray[np.float64]]:
     """Evaluate the penalized, weighted mean cross-entropy and its gradients.
 
+    Computes :math:`J(W, b)`, :math:`\\nabla_W J` and :math:`\\nabla_b J` as
+    defined in the module docstring. Inputs are used as given (no
+    validation), since this is called once per gradient-descent iteration.
+
     Parameters
     ----------
-    weights
-        Weight matrix with shape ``(d, K)``.
-    intercepts
-        Intercept vector with shape ``(K,)``.
-    features
-        Design matrix with shape ``(n, d)``.
-    one_hot_targets
-        One-hot label matrix with shape ``(n, K)``.
-    l2_penalty
-        Nonnegative ridge strength applied to ``weights`` only.
-    sample_weights
-        Optional positive weight per row, shape ``(n,)``; ``None`` means equal
-        weights.
+    weights : ndarray of shape (d, K)
+        Weight matrix :math:`W`.
+    intercepts : ndarray of shape (K,)
+        Intercept vector :math:`b`.
+    features : ndarray of shape (n, d)
+        Design matrix :math:`X`.
+    one_hot_targets : ndarray of shape (n, K)
+        One-hot label matrix :math:`Y`.
+    l2_penalty : float, default=0.0
+        Nonnegative ridge strength :math:`\\lambda` applied to ``weights`` only.
+    sample_weights : ndarray of shape (n,), optional
+        Positive weight :math:`s_i` per row; ``None`` means equal weights.
 
     Returns
     -------
-    tuple
-        ``(objective, weight_gradient, intercept_gradient)``.
+    objective : float
+        :math:`J(W, b)`.
+    weight_gradient : ndarray of shape (d, K)
+        :math:`\\nabla_W J`.
+    intercept_gradient : ndarray of shape (K,)
+        :math:`\\nabla_b J`.
     """
 
     scores = features @ weights + intercepts
@@ -120,51 +179,66 @@ def cross_entropy_objective(
 
 
 class SoftmaxRegression(ClassifierMixin, BaseEstimator):
-    """Multiclass logistic regression fitted by batch gradient descent.
+    """Logistic regression (multinomial / softmax) fitted by batch gradient descent.
+
+    This is the package's logistic regression classifier. For ``K`` classes it
+    models :math:`P(y = k \\mid x) = e^{z_k} / \\sum_j e^{z_j}` with
+    :math:`z_k = x^\\top w_k + b_k`. With two classes it is exactly binary
+    logistic regression: :math:`P(y = 1 \\mid x) = \\sigma(x^\\top (w_1 - w_0) +
+    b_1 - b_0)` with the sigmoid :math:`\\sigma(t) = 1 / (1 + e^{-t})` (see
+    the module docstring for the derivation).
 
     Parameters
     ----------
-    learning_rate
-        Positive gradient-descent step size.
-    max_iterations
+    learning_rate : float, default=0.1
+        Finite positive gradient-descent step size.
+    max_iterations : int, default=5_000
         Positive maximum number of parameter updates.
-    tolerance
-        Nonnegative stopping threshold on the Euclidean norm of the full
-        gradient.
-    l2_penalty
-        Nonnegative ridge strength :math:`\\lambda` applied to the weights.
-    class_weight
+    tolerance : float, default=1e-6
+        Finite nonnegative stopping threshold on the Euclidean norm of the full
+        gradient :math:`(\\nabla_W J, \\nabla_b J)`.
+    l2_penalty : float, default=0.0
+        Finite nonnegative ridge strength :math:`\\lambda` applied to the
+        weights (not the intercepts).
+    class_weight : None, "balanced" or dict, default=None
         ``None`` (all rows weigh 1), ``"balanced"`` (row weight
         :math:`n / (K n_k)` for a row of class ``k``, so every class carries
-        equal total weight), or a mapping from label to a positive weight;
-        labels missing from the mapping get weight 1.
+        equal total weight), or a mapping from label to a finite positive
+        weight; labels missing from the mapping get weight 1.
 
     Attributes
     ----------
     classes_ : ndarray of shape (K,)
         Sorted class labels seen during ``fit``.
-    coef_ : ndarray of shape (d, K)
-        Fitted weight matrix ``W``.
+    coef_ : ndarray of shape (n_features, K)
+        Fitted weight matrix ``W`` (one column per class).
     intercept_ : ndarray of shape (K,)
         Fitted intercepts ``b``.
-    loss_history_ : ndarray
-        Objective value before each update; useful for convergence plots.
+    n_features_in_ : int
+        Number of features seen during ``fit``.
+    loss_history_ : ndarray of shape (n_evaluations,)
+        Objective value :math:`J` evaluated at the start of each iteration;
+        useful for convergence plots.
     n_iter_ : int
-        Number of updates actually performed.
+        Number of parameter updates actually performed.
     converged_ : bool
         Whether the gradient-norm tolerance was reached.
 
     Raises
     ------
-    FloatingPointError
-        From ``fit`` when the objective becomes non-finite, which signals that
-        the step size is too large for the curvature of the problem.
+    ValueError
+        From the constructor and from ``fit`` if a hyperparameter is invalid
+        (for example nonpositive, NaN, infinite, a bool, or a non-integer
+        ``max_iterations``).
 
     Notes
     -----
-    Scale features before fitting: gradient descent with one global step size
-    converges slowly when features have very different units. A full-batch
-    iteration costs :math:`O(n d K)`.
+    Hyperparameters are validated when the model is constructed and again at
+    the start of every ``fit``, so values changed with ``set_params`` are
+    checked too. Scale features before fitting: gradient descent with one
+    global step size converges slowly when features have very different
+    units. A full-batch iteration costs :math:`O(n d K)`. Fitting uses no
+    random numbers, so it is deterministic.
     """
 
     def __init__(
@@ -176,35 +250,95 @@ class SoftmaxRegression(ClassifierMixin, BaseEstimator):
         l2_penalty: float = 0.0,
         class_weight: str | dict | None = None,
     ) -> None:
-        if learning_rate <= 0:
-            raise ValueError("learning_rate must be positive")
-        if max_iterations <= 0:
-            raise ValueError("max_iterations must be positive")
-        if tolerance < 0:
-            raise ValueError("tolerance must be nonnegative")
-        if l2_penalty < 0:
-            raise ValueError("l2_penalty must be nonnegative")
-        self.learning_rate = float(learning_rate)
-        self.max_iterations = int(max_iterations)
-        self.tolerance = float(tolerance)
-        if isinstance(class_weight, dict):
-            if any(not weight > 0 for weight in class_weight.values()):
-                raise ValueError("class weights must be positive")
-        elif class_weight not in (None, "balanced"):
-            raise ValueError("class_weight must be None, 'balanced', or a dict")
-        self.l2_penalty = float(l2_penalty)
+        self.learning_rate = learning_rate
+        self.max_iterations = max_iterations
+        self.tolerance = tolerance
+        self.l2_penalty = l2_penalty
         self.class_weight = class_weight
+        self._validate_params()
+
+    def _validate_params(self) -> None:
+        """Check every hyperparameter; raise ``ValueError`` on the first bad one."""
+
+        check_real(
+            "learning_rate",
+            self.learning_rate,
+            minimum=0.0,
+            exclusive_minimum=True,
+            message="learning_rate must be a finite positive number",
+        )
+        check_int(
+            "max_iterations",
+            self.max_iterations,
+            minimum=1,
+            message="max_iterations must be a positive integer",
+        )
+        check_real(
+            "tolerance",
+            self.tolerance,
+            minimum=0.0,
+            message="tolerance must be a finite nonnegative number",
+        )
+        check_real(
+            "l2_penalty",
+            self.l2_penalty,
+            minimum=0.0,
+            message="l2_penalty must be a finite nonnegative number",
+        )
+        if isinstance(self.class_weight, Mapping):
+            for weight in self.class_weight.values():
+                check_real(
+                    "class_weight",
+                    weight,
+                    minimum=0.0,
+                    exclusive_minimum=True,
+                    message="class weights must be finite positive numbers",
+                )
+        elif self.class_weight is not None and not (
+            isinstance(self.class_weight, str) and self.class_weight == "balanced"
+        ):
+            raise ValueError("class_weight must be None, 'balanced', or a dict")
 
     def fit(self, features: ArrayLike, targets: ArrayLike) -> Self:
-        """Fit weights and intercepts and record the objective trace."""
+        """Fit weights and intercepts by gradient descent and record the loss.
 
-        array = _validated_features(features)
-        labels = np.asarray(targets)
-        if labels.shape != (array.shape[0],):
-            raise ValueError("targets must contain one label per observation")
-        classes, encoded = np.unique(labels, return_inverse=True)
-        if classes.size < 2:
-            raise ValueError("at least two distinct classes are required")
+        Starting from :math:`W = 0, b = 0`, repeats
+        :math:`W \\leftarrow W - \\eta \\nabla_W J` and
+        :math:`b \\leftarrow b - \\eta \\nabla_b J` (with :math:`\\eta` =
+        ``learning_rate``) until the gradient norm is at most ``tolerance`` or
+        ``max_iterations`` updates have been made.
+
+        Parameters
+        ----------
+        features : array-like of shape (n_samples, n_features)
+            Training features; finite values.
+        targets : array-like of shape (n_samples,)
+            Class labels; at least two distinct classes and no missing values.
+
+        Returns
+        -------
+        self : SoftmaxRegression
+            The fitted estimator.
+
+        Raises
+        ------
+        ValueError
+            If a hyperparameter is invalid, the features are empty or not
+            finite, the targets are misaligned or contain missing labels, or
+            fewer than two classes are present.
+        FloatingPointError
+            If the objective becomes non-finite, which signals that the step
+            size is too large for the curvature of the problem.
+        """
+
+        self._validate_params()
+        learning_rate = float(self.learning_rate)
+        max_iterations = int(self.max_iterations)
+        tolerance = float(self.tolerance)
+        l2_penalty = float(self.l2_penalty)
+
+        array = check_features(features)
+        classes, encoded = _encoded_labels(targets, array.shape[0])
 
         sample_count, feature_count = array.shape
         one_hot = np.zeros((sample_count, classes.size), dtype=float)
@@ -216,10 +350,14 @@ class SoftmaxRegression(ClassifierMixin, BaseEstimator):
         losses: list[float] = []
         converged = False
         iterations = 0
-        for iterations in range(self.max_iterations):  # noqa: B007
+        for iterations in range(max_iterations):  # noqa: B007
             with np.errstate(over="ignore", invalid="ignore"):
                 loss, weight_gradient, intercept_gradient = cross_entropy_objective(
-                    weights, intercepts, array, one_hot, self.l2_penalty,
+                    weights,
+                    intercepts,
+                    array,
+                    one_hot,
+                    l2_penalty,
                     sample_weights,
                 )
             if not np.isfinite(loss):
@@ -231,13 +369,13 @@ class SoftmaxRegression(ClassifierMixin, BaseEstimator):
             gradient_norm = float(
                 np.sqrt(np.sum(weight_gradient**2) + np.sum(intercept_gradient**2))
             )
-            if gradient_norm <= self.tolerance:
+            if gradient_norm <= tolerance:
                 converged = True
                 break
-            weights -= self.learning_rate * weight_gradient
-            intercepts -= self.learning_rate * intercept_gradient
+            weights -= learning_rate * weight_gradient
+            intercepts -= learning_rate * intercept_gradient
         else:
-            iterations = self.max_iterations
+            iterations = max_iterations
 
         self.classes_ = classes
         self.coef_ = weights
@@ -263,13 +401,30 @@ class SoftmaxRegression(ClassifierMixin, BaseEstimator):
         return per_class[encoded]
 
     def class_scores(self, features: ArrayLike) -> NDArray[np.float64]:
-        """Return the linear score of every class, ``X W + b``, shape ``(n, K)``."""
+        """Return the linear score of every class, :math:`Z = X W + b`.
 
-        if not hasattr(self, "coef_"):
-            raise RuntimeError("fit must be called before prediction")
-        array = _validated_features(features)
-        if array.shape[1] != self.n_features_in_:
-            raise ValueError("features have the wrong shape for this fitted model")
+        Parameters
+        ----------
+        features : array-like of shape (n_samples, n_features_in_)
+            Rows to score; finite values.
+
+        Returns
+        -------
+        ndarray of shape (n_samples, K)
+            Score :math:`z_{ik}` of class ``classes_[k]`` for row ``i``.
+
+        Raises
+        ------
+        NotFittedError
+            If the model has not been fitted (also a ``RuntimeError`` and
+            scikit-learn's ``NotFittedError``).
+        ValueError
+            If the features are not finite or have the wrong number of columns.
+        """
+
+        check_fitted(self, "coef_", "prediction")
+        array = check_features(features)
+        check_feature_count(array, self.n_features_in_)
         return array @ self.coef_ + self.intercept_
 
     def decision_function(self, features: ArrayLike) -> NDArray[np.float64]:
@@ -279,6 +434,23 @@ class SoftmaxRegression(ClassifierMixin, BaseEstimator):
         :math:`z_1 - z_0 = \\log(p_1 / p_0)`, shape ``(n,)``; scikit-learn's
         ranking metrics (average precision, ROC-AUC) require that shape. For
         three or more classes it is the ``(n, K)`` matrix of class scores.
+
+        Parameters
+        ----------
+        features : array-like of shape (n_samples, n_features_in_)
+            Rows to score; finite values.
+
+        Returns
+        -------
+        ndarray of shape (n_samples,) or (n_samples, K)
+            Log-odds of ``classes_[1]`` for two classes, otherwise class scores.
+
+        Raises
+        ------
+        NotFittedError
+            If the model has not been fitted.
+        ValueError
+            If the features are not finite or have the wrong number of columns.
         """
 
         scores = self.class_scores(features)
@@ -287,21 +459,62 @@ class SoftmaxRegression(ClassifierMixin, BaseEstimator):
         return scores
 
     def predict_proba(self, features: ArrayLike) -> NDArray[np.float64]:
-        """Return class probabilities; columns follow ``classes_``."""
+        """Return class probabilities :math:`\\operatorname{softmax}(X W + b)`.
+
+        Parameters
+        ----------
+        features : array-like of shape (n_samples, n_features_in_)
+            Rows to score; finite values.
+
+        Returns
+        -------
+        ndarray of shape (n_samples, K)
+            Probabilities; columns follow ``classes_`` and rows sum to one.
+
+        Raises
+        ------
+        NotFittedError
+            If the model has not been fitted.
+        ValueError
+            If the features are not finite or have the wrong number of columns.
+        """
 
         return softmax(self.class_scores(features))
 
     def predict(self, features: ArrayLike) -> NDArray[np.generic]:
-        """Return the most probable class label for each row."""
+        """Return the most probable class label for each row.
+
+        Parameters
+        ----------
+        features : array-like of shape (n_samples, n_features_in_)
+            Rows to classify; finite values.
+
+        Returns
+        -------
+        ndarray of shape (n_samples,)
+            Labels from ``classes_`` with the largest score (equivalently, the
+            largest probability).
+
+        Raises
+        ------
+        NotFittedError
+            If the model has not been fitted.
+        ValueError
+            If the features are not finite or have the wrong number of columns.
+        """
 
         scores = self.class_scores(features)
         return self.classes_[np.argmax(scores, axis=1)]
 
 
-def _validated_features(features: ArrayLike) -> NDArray[np.float64]:
-    array = np.asarray(features, dtype=float)
-    if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] == 0:
-        raise ValueError("features must be a nonempty two-dimensional array")
-    if not np.isfinite(array).all():
-        raise ValueError("features must contain only finite values")
-    return array
+def _encoded_labels(
+    targets: ArrayLike, n_samples: int
+) -> tuple[NDArray[np.generic], NDArray[np.intp]]:
+    """Validate and encode labels, keeping this module's single-class message."""
+
+    try:
+        return check_classification_targets(targets, n_samples)
+    except ValueError as error:
+        if "at least two classes" in str(error):
+            raise ValueError("at least two distinct classes are required") from error
+        raise
