@@ -50,6 +50,8 @@ def verify(config_path: str) -> dict[str, object]:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the ``dsm-project`` command-line parser and its subcommands."""
+
     parser = argparse.ArgumentParser(prog="dsm-project")
     parser.add_argument("--config", default="configs/example.toml")
     commands = parser.add_subparsers(dest="command", required=True)

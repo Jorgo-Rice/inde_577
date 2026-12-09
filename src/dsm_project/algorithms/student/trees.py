@@ -497,6 +497,7 @@ class _BaseTree(BaseEstimator):
         importances = np.zeros(feature_count)
 
         def add_node(row_index: NDArray[np.intp]) -> int:
+            """Append a leaf for ``row_index`` and return its node id."""
             value, weight, impurity = summarize(row_index)
             for key, item in zip(
                 keys,
@@ -682,6 +683,7 @@ class _BaseTree(BaseEstimator):
         tree, lines = self.tree_, []
 
         def visit(node: int, indent: str) -> None:
+            """Append the text of ``node`` and its subtree to ``lines``."""
             if tree["left"][node] == _LEAF:
                 lines.append(
                     f"{indent}leaf (n={tree['n_samples'][node]}): "
@@ -855,13 +857,19 @@ class ClassificationTree(ClassifierMixin, _BaseTree):
         weighted_one_hot[np.arange(rows), encoded] = weights
         criterion = self.criterion
 
-        def summarize(row_index: NDArray[np.intp]):
+        def summarize(
+            row_index: NDArray[np.intp],
+        ) -> tuple[NDArray[np.float64], float, float]:
+            """Return a node's class proportions, total weight, and impurity."""
             counts = weighted_one_hot[row_index].sum(axis=0)
             weight = float(counts.sum())
             impurity = float(_impurity_rows(counts[None, :], criterion)[0])
             return counts / weight, weight, impurity
 
-        def find_split(row_index: NDArray[np.intp], candidates: NDArray[np.intp]):
+        def find_split(
+            row_index: NDArray[np.intp], candidates: NDArray[np.intp]
+        ) -> tuple[int, float, float] | None:
+            """Return the best impurity-reducing split of a node, if any."""
             return best_split(
                 array[row_index],
                 weighted_one_hot[row_index],
@@ -1054,14 +1062,20 @@ class RegressionTree(RegressorMixin, _BaseTree):
         values = check_regression_targets(targets, array.shape[0])
         weights = check_sample_weight(sample_weight, array.shape[0])
 
-        def summarize(row_index: NDArray[np.intp]):
+        def summarize(
+            row_index: NDArray[np.intp],
+        ) -> tuple[NDArray[np.float64], float, float]:
+            """Return a node's weighted mean, total weight, and variance."""
             w, y = weights[row_index], values[row_index]
             weight = float(w.sum())
             mean = float(w @ y) / weight
             variance = max(float(w @ (y - mean) ** 2) / weight, 0.0)
             return np.array([mean]), weight, variance
 
-        def find_split(row_index: NDArray[np.intp], candidates: NDArray[np.intp]):
+        def find_split(
+            row_index: NDArray[np.intp], candidates: NDArray[np.intp]
+        ) -> tuple[int, float, float] | None:
+            """Return the best variance-reducing split of a node, if any."""
             return best_regression_split(
                 array[row_index],
                 values[row_index],

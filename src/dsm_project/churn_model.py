@@ -168,14 +168,17 @@ class ChurnScorer:
 
     @property
     def model_name(self) -> str:
+        """Name of the model, as recorded in the bundle metadata."""
         return str(self.metadata["model_name"])
 
     @property
     def model_version(self) -> str:
+        """Version of the model, as recorded in the bundle metadata."""
         return str(self.metadata["model_version"])
 
     @property
     def decision_threshold(self) -> float:
+        """Churn probability at or above which a user is flagged for outreach."""
         return float(self.metadata["decision_threshold"])
 
     def out_of_range(self, usage: pd.DataFrame) -> list[list[str]]:

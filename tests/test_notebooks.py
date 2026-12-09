@@ -1,13 +1,54 @@
 """Execute every supplied notebook from top to bottom."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import nbformat
 import pytest
+from jupyter_client.kernelspec import KernelSpecManager, NoSuchKernel
 from nbclient import NotebookClient
 
 PROJECT_ROOT = Path(__file__).parents[1]
 NOTEBOOKS = sorted((PROJECT_ROOT / "notebooks").glob("*.ipynb"))
+KERNEL_NAME = "dsm-project"
+
+
+@pytest.fixture(scope="module")
+def project_kernel() -> str:
+    """Return the notebook kernel name, registering it if setup was skipped.
+
+    ``scripts/setup_project.py`` normally registers the kernel. Someone who
+    runs the tests straight after ``uv sync`` has skipped that step, so the
+    same kernel is registered inside the project environment here rather
+    than every notebook failing with ``NoSuchKernel``.
+    """
+
+    try:
+        KernelSpecManager().get_kernel_spec(KERNEL_NAME)
+    except NoSuchKernel:
+        if sys.prefix == sys.base_prefix:
+            pytest.fail(
+                "The 'dsm-project' kernel is not registered. Run "
+                "`uv run python scripts/setup_project.py`, then rerun the tests."
+            )
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "ipykernel",
+                "install",
+                "--prefix",
+                sys.prefix,
+                "--name",
+                KERNEL_NAME,
+                "--display-name",
+                "DSM Project",
+            ],
+            check=True,
+            capture_output=True,
+        )
+    return KERNEL_NAME
 
 
 def test_project_notebooks_are_present() -> None:
@@ -52,7 +93,9 @@ def _missing_local_data(notebook) -> list[str]:
 
 
 @pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=lambda path: path.name)
-def test_notebook_executes_from_a_clean_kernel(notebook_path: Path) -> None:
+def test_notebook_executes_from_a_clean_kernel(
+    notebook_path: Path, project_kernel: str
+) -> None:
     notebook = nbformat.read(notebook_path, as_version=4)
     missing = _missing_local_data(notebook)
     if missing:
@@ -60,7 +103,7 @@ def test_notebook_executes_from_a_clean_kernel(notebook_path: Path) -> None:
     client = NotebookClient(
         notebook,
         timeout=180,
-        kernel_name="dsm-project",
+        kernel_name=project_kernel,
         resources={"metadata": {"path": str(PROJECT_ROOT)}},
     )
 

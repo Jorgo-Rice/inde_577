@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -131,7 +132,9 @@ class SupervisedSplit:
     train_targets: pd.Series
     test_targets: pd.Series
 
-    def __iter__(self):  # allows ``train_x, test_x, train_y, test_y = split``
+    def __iter__(self) -> Iterator[pd.DataFrame | pd.Series]:
+        """Allow unpacking as ``train_x, test_x, train_y, test_y = split``."""
+
         yield from (
             self.train_features,
             self.test_features,

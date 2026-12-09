@@ -221,7 +221,10 @@ class LinearRegression(RegressorMixin, BaseEstimator):
         )
         return self
 
-    def _fit_exact(self, array: NDArray[np.float64], values: NDArray[np.float64]):
+    def _fit_exact(
+        self, array: NDArray[np.float64], values: NDArray[np.float64]
+    ) -> None:
+        """Solve the centered ridge problem exactly through the SVD."""
         x_mean, y_mean = array.mean(axis=0), values.mean()
         centered = array - x_mean
         u, s, vt = np.linalg.svd(centered, full_matrices=False)
@@ -237,7 +240,8 @@ class LinearRegression(RegressorMixin, BaseEstimator):
 
     def _fit_gradient_descent(
         self, array: NDArray[np.float64], values: NDArray[np.float64]
-    ):
+    ) -> None:
+        """Minimize the ridge loss by full-batch gradient descent."""
         rows = array.shape[0]
         weights = np.zeros(array.shape[1])
         bias = float(values.mean())  # start at the best constant model
