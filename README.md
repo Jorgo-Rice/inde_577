@@ -291,7 +291,7 @@ Every public class and function has a NumPy-style docstring.
 | `tests/` | The test suite, including notebook execution |
 | `scripts/` | Training, data download, fixtures, smoke test, incident drill, model evidence, console launcher |
 | `configs/` | Dataset paths, checksums, tasks and split seed for each dataset |
-| `docs/` | [Product contract](docs/PRODUCT_CONTRACT.md), dataset cards, [model card](docs/MODEL_CARD.md), [operations plan](docs/OPERATIONS.md), [decisions](docs/decisions/), [package provenance](docs/COURSE_PACKAGE_PROVENANCE.md) |
+| `docs/` | [Product contract](docs/PRODUCT_CONTRACT.md), dataset cards, [model card](docs/MODEL_CARD.md), [operations plan](docs/OPERATIONS.md), [decisions](docs/decisions/), [package provenance](docs/COURSE_PACKAGE_PROVENANCE.md), [release notes](docs/RELEASE_NOTES.md) |
 | `docs/course/` | The course's assignment, standards and template guide ([index](docs/course/README.md)) |
 
 ## Known limitations
@@ -327,12 +327,15 @@ Every public class and function has a NumPy-style docstring.
 | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) | Provenance, schema, validation, privacy and limits of each dataset |
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | The promoted model: intended use, test results by segment, monitoring, rollback |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Service objectives, alerts, deployment, and a recorded incident drill |
+| [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | What `v1.0.0` contains, and its source, data, configuration and model identity |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`docs/COURSE_PACKAGE_PROVENANCE.md`](docs/COURSE_PACKAGE_PROVENANCE.md) | What came from the course template and what I built |
 | [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) | The course requirements, each with its evidence |
 
 ## Status
 
-All ten case studies, the package, the promoted model, the API, the Streamlit
-console, and the model and operations documentation are complete, and the
-project has been re-checked from a fresh clone. Next: the `v1.0.0` release.
+Complete. `v1.0.0` is the final submission: all ten case studies, the
+package, the promoted model, the API, the Streamlit console, and the model
+and operations documentation, re-checked from a fresh clone. What the release
+contains and how to recover its exact source, data, configuration and model
+is in [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).

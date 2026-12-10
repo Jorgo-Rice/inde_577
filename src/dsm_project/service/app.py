@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from dsm_project import __version__
 from dsm_project.artifacts import load_bundle
 
 LOGGER = logging.getLogger("dsm_project.service")
@@ -38,7 +39,7 @@ def create_app(artifact_directory: str | Path) -> FastAPI:
 
     bundle = load_bundle(artifact_directory)
     feature_names = tuple(bundle.metadata["feature_names"])
-    app = FastAPI(title="DSM Final Project API", version="0.1.0")
+    app = FastAPI(title="DSM Final Project API", version=__version__)
 
     @app.get("/", response_class=HTMLResponse)
     def analytical_client() -> str:

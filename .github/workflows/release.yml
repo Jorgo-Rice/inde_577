@@ -23,11 +23,32 @@ jobs:
         with:
           version: "0.12.6"
 
+      - name: Check the tag matches the package version
+        run: |
+          version="$(uv run --locked python -c 'import dsm_project; print(dsm_project.__version__)')"
+          test "${GITHUB_REF_NAME}" = "v${version}" || {
+            echo "Tag ${GITHUB_REF_NAME} does not match package version ${version}"
+            exit 1
+          }
+
+      - name: Extract this version's release notes
+        run: |
+          awk -v tag="${GITHUB_REF_NAME}" '
+            $0 ~ "^## " tag "( |$)" { keep = 1; next }
+            keep && /^## / { exit }
+            keep { print }
+          ' docs/RELEASE_NOTES.md > release-notes.md
+          test -s release-notes.md || {
+            echo "docs/RELEASE_NOTES.md has no section for ${GITHUB_REF_NAME}"
+            exit 1
+          }
+
       - name: Verify source
         run: |
           uv sync --locked
           uv run python scripts/setup_project.py
-          uv run ruff check src tests scripts
+          uv run ruff check .
+          uv run ruff format --check .
           uv run pytest -q
 
       - name: Build distributable artifacts
@@ -38,4 +59,9 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --generate-notes --verify-tag
+        run: >-
+          gh release create "${GITHUB_REF_NAME}" dist/*
+          --title "${GITHUB_REF_NAME}"
+          --notes-file release-notes.md
+          --generate-notes
+          --verify-tag
