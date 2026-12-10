@@ -1,0 +1,10 @@
+# Settings for the Waze Retention Console (app/main.py). Streamlit reads this
+# file when it is started from the repository root.
+
+[client]
+# Hide the Deploy button: the console reads the Waze data, which must not be
+# redistributed, so it is meant to run locally only.
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

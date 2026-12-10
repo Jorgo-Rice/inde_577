@@ -27,6 +27,7 @@ inherited from the template and credited to the course.
 | Decision tree | `ClassificationTree`, `best_split`, `gini_impurity`, `entropy_impurity` | `tests/test_trees.py` | notebook 03 |
 | Regression case study | `LinearRegression`, `ridge_objective`, `RegressionTree` (on regression), `CaliforniaHousingAdapter`, `engineer_housing_features`, `haversine_km` | `tests/test_linear_regression.py`, `tests/test_california_data.py`, regression-tree tests in `tests/test_ensembles.py` | notebook 09 |
 | Waze data boundary | `WazeChurnAdapter`, `validate_waze_frame`, `prepare_waze_observations` | `tests/test_waze_data.py` | notebook 02 |
+| Waze Retention Console | `app/` (six Streamlit pages), `console/` (`plan_outreach`, `explain_user`, `build_segment_map`, `load_model_evidence`, `ChurnApi`, `evaluate_alerts`), `scripts/run_console.py`, `scripts/build_model_evidence.py` | `tests/test_console.py` (every page rendered with `AppTest`) | notebooks 02–08, 10 |
 
 ## Integration and conflict history
 

@@ -1,6 +1,6 @@
 # `dsm_project` package
 
-The package holds everything the notebooks, scripts and API reuse. Notebooks
+The package holds everything the notebooks, scripts, API and console reuse. Notebooks
 import from it, never the other way around, so every result can be rebuilt from
 tested code. Each module starts with a docstring that explains its contract,
 and every public class and function has a NumPy-style docstring.
@@ -17,6 +17,7 @@ and every public class and function has a NumPy-style docstring.
 | `churn_model.py` | The promoted churn model: its definition, training, versioned bundle, and a loader that refuses inconsistent bundles | `train_churn_model`, `load_churn_scorer`, `ChurnScorer` |
 | `service/` | FastAPI apps: the churn-risk API and the template's reference prediction service | `create_churn_app`, `create_app` |
 | `monitoring/` | The SQLite log of every served prediction, its monitoring summary, and structured JSON logging | `PredictionLog`, `LoggedPrediction`, `configure_logging` |
+| `console/` | Everything the Streamlit console (`app/`) computes, testable without a browser: outreach plans, exact per-feature explanations, the segment map and unusual users, the model evidence, alert rules and input drift. Only `console/ui.py` imports Streamlit | `load_console_data`, `plan_outreach`, `explain_user`, `build_segment_map`, `load_model_evidence`, `ChurnApi`, `evaluate_alerts` |
 | `artifacts/` | Saving an estimator together with the metadata needed to interpret it | `save_bundle`, `load_bundle` |
 | `config.py`, `contracts.py` | Typed project configuration (`configs/*.toml`) and the dataset and task contracts shared by every component | `load_config`, `ProjectConfig`, `ProjectDataset`, `TaskDefinition` |
 | `cli.py` | The `dsm-project` command (`serve-churn`, training and reference commands) | `main` |
@@ -32,6 +33,8 @@ configs/waze.toml ──> data/ (validated users) ──> experiments.split_supe
                               churn_model.train_churn_model ──> artifacts/ (versioned bundle)
                                                    │
                               service/churn.py (API) ──> monitoring/prediction_log.py (SQLite)
+                                                   │
+                              console/ + app/ (Streamlit console for the PM)
 ```
 
 See the [main README](../../README.md) for installation and usage, and

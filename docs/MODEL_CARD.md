@@ -1,8 +1,9 @@
 # Model card: `student-softmax-churn` 1.0.0
 
-The model behind the churn API (`dsm-project serve-churn`). It estimates the
-probability that a Waze user churns this month and flags users for retention
-outreach when that probability reaches a cost-based threshold. Selected in
+The model behind the churn API (`dsm-project serve-churn`) and the Waze
+Retention Console (`app/`). It estimates the probability that a Waze user
+churns this month and flags users for retention outreach when that
+probability reaches a cost-based threshold. Selected in
 [notebook 08](../notebooks/08-waze-churn-model-selection.ipynb).
 
 ## Model identity
