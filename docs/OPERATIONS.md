@@ -79,6 +79,24 @@ The owner of every alert is the project maintainer (the author). For a real
 deployment, the PM would own the flag-rate and quality alerts and an
 engineer the health and startup alerts.
 
+**Watching the alerts.** The Monitoring page of the Waze Retention Console
+(`uv run python scripts/run_console.py`) applies the first four rules to the
+live prediction log, with launch values measured on the test users (25.8%
+flagged, mean probability 0.179). For the score-drift check it also compares
+the three main drivers of the last 500 logged users with the development
+users by population stability index (PSI, on development deciles: below 0.1
+stable, 0.1 to 0.25 moderate, above 0.25 major). PSI is a diagnostic, not an
+alert. The page can send two what-if batches, and on the real test users
+they behave as the table predicts:
+
+- *Seasonal dip* (app opens, drives, and days halved): the share flagged
+  roughly doubles and the mean probability rises, so flag-rate and score
+  drift fire while every input stays in range. That points to a change in
+  users: confirm it with the PM before acting.
+- *Unit bug* (kilometers logged as meters): every user is out of range and
+  nearly every score goes to 1, so out-of-range fires together with flag
+  rate and score drift. Out-of-range is what marks it as a data problem.
+
 ## Deployment and rollback
 
 - **Immutable bundles.** Each version lives in its own directory

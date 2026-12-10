@@ -22,7 +22,8 @@ the course's standards:
 3. **Choose one model honestly:** decide on development data, then open a
    sealed test set once, report uncertainty, and compare against baselines.
 4. **Ship it as a small, reproducible system:** a versioned model, an API with
-   a prediction log and monitoring, a model card, an operations plan, and CI.
+   a prediction log and monitoring, a model card, an operations plan, CI, and
+   a Streamlit console that puts it all in front of the PM.
 
 A second dataset, California housing, carries the regression algorithms
 (linear regression and regression trees), because Waze has no honest
@@ -204,6 +205,42 @@ Each response gives the model version, churn probability, outreach flag at the
 Every score is written to `artifacts/predictions.sqlite`, summarized at
 `/monitoring/summary`. See [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
+## The Waze Retention Console
+
+A six-page Streamlit app for the product manager, built on the promoted model
+and the API. It rebuilds my earlier
+[Waze PM dashboard](https://github.com/jorgo-qirjaj/streamlit-dashboard-waze-pm)
+(same layout, colors, and "for PMs" notes) on top of this project's
+from-scratch model, segments, and monitoring.
+
+![The console's Overview page](docs/images/console-overview.png)
+
+| Section | Page | What it answers | Built on |
+| --- | --- | --- | --- |
+| Decide | Overview | How much churn, where it concentrates, what the model can and cannot do | Notebooks 02, 08 |
+| Decide | Outreach Planner | Who to contact for a given cost, value and save rate; planned against realized value; a CSV contact list | Notebook 08, `evaluation` |
+| Understand | Segments | The three behavior segments on a PCA map, a behavior explorer, and the unusual users DBSCAN finds | Notebooks 06, 10 |
+| Understand | User Lookup | One user's score, decision, and the exact contribution of each behavior | Notebook 02, `churn_model` |
+| Trust | Model Evidence | Every notebook's chosen model on the same 15 folds, and the one sealed-test evaluation | Notebooks 02-05, 07, 08 |
+| Trust | Monitoring | Live batches through the API, the alert rules, input drift, and what-if scenarios (a seasonal dip, a unit bug) | `service`, `monitoring`, `docs/OPERATIONS.md` |
+
+The users shown are the 3,575 sealed test users, standing in for one month
+of new users. To run it (needs the Waze CSV and the trained bundle):
+
+```bash
+uv run python scripts/run_console.py    # API on :8000, console on http://localhost:8501
+```
+
+The script starts the churn API, waits for `/health`, and opens the console;
+stopping it stops both. Without the API the console still works, except for
+Monitoring, and scores lookups locally without logging them. The Model
+Evidence page reads [`reports/model_evidence.json`](reports/model_evidence.json),
+which `uv run python scripts/build_model_evidence.py` regenerates (about two
+minutes). The console reads the Waze data, so it is meant to run locally and
+is not deployed. Its code is in `app/` (pages) and `src/dsm_project/console/`
+(everything the pages compute, tested in `tests/test_console.py`, including
+every page rendered on the fixture data).
+
 ## Data sources, licenses, and download
 
 Data files are **not committed**. Each is placed in `data/local/` (ignored by
@@ -235,6 +272,8 @@ src/dsm_project/
 ├── churn_model.py       the promoted model: training, versioned bundle, loader
 ├── service/             FastAPI churn-risk API
 ├── monitoring/          SQLite prediction log and monitoring summary
+├── console/             what the Streamlit console computes: plans, explanations,
+│                        segment map, model evidence, alerts and drift
 └── artifacts/           model bundle persistence
 ```
 
@@ -247,8 +286,10 @@ Every public class and function has a NumPy-style docstring.
 | Other folders | What they hold |
 | --- | --- |
 | `notebooks/` | The ten case studies ([guide](notebooks/README.md)) |
+| `app/` | The Streamlit console's pages (`main.py` and `views/`); settings in `.streamlit/` |
+| `reports/` | Generated results the console reads (the shared-fold model comparison) |
 | `tests/` | The test suite, including notebook execution |
-| `scripts/` | Training, data download, fixtures, smoke test, incident drill |
+| `scripts/` | Training, data download, fixtures, smoke test, incident drill, model evidence, console launcher |
 | `configs/` | Dataset paths, checksums, tasks and split seed for each dataset |
 | `docs/` | [Product contract](docs/PRODUCT_CONTRACT.md), dataset cards, [model card](docs/MODEL_CARD.md), [operations plan](docs/OPERATIONS.md), [decisions](docs/decisions/), [package provenance](docs/COURSE_PACKAGE_PROVENANCE.md) |
 | `docs/course/` | The course's assignment, standards and template guide ([index](docs/course/README.md)) |
@@ -292,7 +333,6 @@ Every public class and function has a NumPy-style docstring.
 
 ## Status
 
-All ten case studies, the package, the promoted model, the API, and the model
-and operations documentation are complete. Remaining before the `v1.0.0`
-release: a Streamlit app for the PM on top of the API, and a final check from a
-fresh clone.
+All ten case studies, the package, the promoted model, the API, the Streamlit
+console, and the model and operations documentation are complete, and the
+project has been re-checked from a fresh clone. Next: the `v1.0.0` release.

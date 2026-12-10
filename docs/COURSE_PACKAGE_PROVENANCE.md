@@ -45,7 +45,9 @@ called inside a student algorithm's fitting or prediction math (the one
 exception is `r2_score`, used to report the regression forest's out-of-bag
 score after fitting). FastAPI and
 pydantic serve and validate the API; NumPy and pandas do the numerics;
-matplotlib and seaborn draw the figures.
+matplotlib and seaborn draw the notebook figures; Streamlit and Plotly run
+the console's pages and charts, and httpx is its client for the API. The
+console's map and unusual users use my own PCA and DBSCAN.
 
 ## Local extensions
 
@@ -60,6 +62,7 @@ Everything below is mine, written for this project:
 | Product | `churn_model.py`, `service/churn.py`, `monitoring/prediction_log.py`, `dsm-project serve-churn` | The promoted model, its API, and the SQLite prediction log |
 | Operations | `scripts/train_churn_model.py`, `scripts/incident_drill.py`, `scripts/download_california_housing.py` | Rebuilding the bundle, rehearsing failures, and fetching public data |
 | Charts | `visualization.py` | One seaborn theme and churn-rate charts with intervals for every notebook |
+| Console | `app/`, `console/`, `scripts/run_console.py`, `scripts/build_model_evidence.py`, `reports/model_evidence.json` | The PM-facing app: outreach planning, explanations, segments, model evidence, and monitoring, on top of the promoted model and its API |
 
 ## Reproducibility statement
 

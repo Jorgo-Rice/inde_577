@@ -2,8 +2,7 @@
 
 Status of the course requirements, with where the evidence lives. The course's
 own requirement documents are in [`docs/course/`](docs/course/README.md).
-Unchecked items are scheduled: the Streamlit app (issue #16), then the
-`v1.0.0` release (issue #17).
+The one unchecked item is scheduled: the `v1.0.0` release (issue #17).
 
 ## Required replacements
 
@@ -43,8 +42,10 @@ Unchecked items are scheduled: the Streamlit app (issue #16), then the
 - [x] Training emits a versioned artifact with configuration and provenance.
       (`scripts/train_churn_model.py`, `docs/MODEL_CARD.md`)
 - [x] The API validates inputs and reports model identity. (`service/churn.py`)
-- [ ] The user-facing interface answers a defined user need. (API done; the
-      Streamlit app for the PM is the final step, issue #16)
+- [x] The user-facing interface answers a defined user need. (the API, and
+      the Waze Retention Console for the PM: `app/`, `src/dsm_project/console/`,
+      every page rendered in `tests/test_console.py`; README, "The Waze
+      Retention Console")
 - [x] Structured logs and operational metrics support failure diagnosis.
       (`docs/OPERATIONS.md`, `scripts/incident_drill.py`)
 
