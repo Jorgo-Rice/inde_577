@@ -2,7 +2,7 @@
 
 Status of the course requirements, with where the evidence lives. The course's
 own requirement documents are in [`docs/course/`](docs/course/README.md).
-The one unchecked item is scheduled: the `v1.0.0` release (issue #17).
+Every item is complete as of the `v1.0.0` release.
 
 ## Required replacements
 
@@ -77,5 +77,7 @@ The one unchecked item is scheduled: the `v1.0.0` release (issue #17).
       (notebook 08, one sealed-test evaluation)
 - [x] Limitations, responsible use, rollback, and incident response are written.
       (`docs/MODEL_CARD.md`, `docs/OPERATIONS.md`)
-- [ ] The final release identifies source, data, configuration, and model versions.
-      (the `v1.0.0` tag, issue #17)
+- [x] The final release identifies source, data, configuration, and model versions.
+      (the `v1.0.0` tag and GitHub release; `docs/RELEASE_NOTES.md`, "Identity
+      of this release"; the tag is checked against the package version in
+      `.github/workflows/release.yml` and `tests/test_repository_contract.py`)

@@ -15,7 +15,7 @@ history and reviewed through pull requests.
 | Item | Value |
 | --- | --- |
 | Template import | Commit `a48cbaf` |
-| Release tag | `v1.0.0` (the final submission; this note describes that tag) |
+| Release tag | `v1.0.0` (the final submission; this note describes that tag; see [release notes](RELEASE_NOTES.md)) |
 | Package | `dsm_project`, built from `src/` with `uv build` |
 | Lockfile | `uv.lock`, enforced with `uv sync --locked` locally and in CI |
 | Python | 3.12 (`requires-python = ">=3.12"`; CI and the model bundle use 3.12) |

@@ -1,8 +1,12 @@
 """Structural safeguards for the repository layout and project documents."""
 
+import tomllib
+from importlib.metadata import version
 from pathlib import Path
 
 import nbformat
+
+import dsm_project
 
 ROOT = Path(__file__).parents[1]
 
@@ -22,6 +26,7 @@ def test_required_project_documents_exist() -> None:
         "docs/DATASET_CARD.md",
         "docs/MODEL_CARD.md",
         "docs/OPERATIONS.md",
+        "docs/RELEASE_NOTES.md",
         "notebooks/README.md",
         "Dockerfile",
         "compose.yaml",
@@ -51,3 +56,13 @@ def test_sensitive_and_generated_paths_are_ignored() -> None:
     ignore = (ROOT / ".gitignore").read_text()
     for pattern in (".env", ".venv/", "data/local/*", "artifacts/*"):
         assert pattern in ignore
+
+
+def test_versions_agree_and_the_release_is_documented() -> None:
+    """A release tag is checked against these, so they must never drift apart."""
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert dsm_project.__version__ == project["version"]
+    assert version(project["name"]) == project["version"]
+    notes = (ROOT / "docs/RELEASE_NOTES.md").read_text()
+    assert f"\n## v{project['version']} " in notes
