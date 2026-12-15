@@ -7,17 +7,22 @@
   analysis training material; distributed publicly on Kaggle.
 - **Retrieval:** Downloaded from Kaggle by the author, who had already
   explored it (EDA, feature engineering, and library tree models) before this
-  project. Local copy: `data/local/waze_dataset.csv`.
+  project. Local copy: `data/local/waze_dataset.csv`. Available on Kaggle
+  as `waze_dataset.csv`, the synthetic dataset of the Google Advanced Data
+  Analytics certificate, created in partnership with Waze:
+  [main page](https://www.kaggle.com/datasets/ayoreynolds/google-advanced-data-analytics-waze-dataset), [mirror](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset). A Kaggle download was checked against
+  the checksum below and matches.
 - **License or access agreement:** Public Kaggle dataset. Its use for this
   project, including the fact that it is synthetic, was approved by the
   course instructor. The CSV is not redistributed here; only a constructed
-  fixture is committed.
+  fixture is committed. The hosted console downloads it from the Kaggle page
+  on its own server at start-up and checks the checksum below.
 - **Immutable version:** SHA-256
   `958330c5395239d55c4263e6603b60c8c673b28bbfd17ff4477a74c1449d228d`
   (14,999 rows, 13 columns). The adapter refuses any file with a different
   checksum.
 
-**To reproduce:** download the CSV from the Kaggle page, save it as
+**To reproduce:** download the CSV from the [Kaggle page](https://www.kaggle.com/datasets/ayoreynolds/google-advanced-data-analytics-waze-dataset), save it as
 `data/local/waze_dataset.csv`, and run
 `uv run pytest tests/test_waze_data.py`. The checksum test confirms you have
 the same version.

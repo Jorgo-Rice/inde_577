@@ -101,7 +101,7 @@ def main() -> None:
     console = None
     try:
         wait_until_ready(f"{url}/health", "churn API", api)
-        print(f"Churn API ready at {url}.")
+        print(f"Churn API ready at {url}.", flush=True)
         # Headless: no first-run prompt and no browser from Streamlit itself;
         # the browser is opened below, once the console answers.
         console = subprocess.Popen(
@@ -121,7 +121,7 @@ def main() -> None:
         )
         address = f"http://localhost:{arguments.port}"
         wait_until_ready(f"{address}/_stcore/health", "console", console)
-        print(f"Console ready at {address}. Press Ctrl+C to stop both.")
+        print(f"Console ready at {address}. Press Ctrl+C to stop both.", flush=True)
         if not arguments.no_browser:
             webbrowser.open(address)
         console.wait()

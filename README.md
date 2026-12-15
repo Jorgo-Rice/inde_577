@@ -6,6 +6,15 @@ Learning** (Fall 2026, Dr. Randy R. Davila), built on the course
 
 **Author:** Jorgo Qirjaj
 
+**The app:** the [Waze Retention Console](https://waze-retention-console.streamlit.app), a six-page Streamlit
+app that puts the churn model in front of a product manager. Open it in the
+browser; nothing to install. After a quiet spell the first visit takes about a
+minute, while it downloads the data from Kaggle and trains the model. It also
+runs on your own machine ([how](#run-the-console-yourself)), and its pages are
+described [below](#the-waze-retention-console).
+
+![The Waze Retention Console's Overview page](docs/images/console-overview.png)
+
 ## Project goals
 
 **Waze churn risk.** Which Waze users are about to churn, and how many of them
@@ -23,7 +32,8 @@ the course's standards:
    sealed test set once, report uncertainty, and compare against baselines.
 4. **Ship it as a small, reproducible system:** a versioned model, an API with
    a prediction log and monitoring, a model card, an operations plan, CI, and
-   a Streamlit console that puts it all in front of the PM.
+   the [Waze Retention Console](#the-waze-retention-console) that puts it all
+   in front of the PM.
 
 A second dataset, California housing, carries the regression algorithms
 (linear regression and regression trees), because Waze has no honest
@@ -208,12 +218,9 @@ Every score is written to `artifacts/predictions.sqlite`, summarized at
 ## The Waze Retention Console
 
 A six-page Streamlit app for the product manager, built on the promoted model
-and the API. It rebuilds my earlier
-[Waze PM dashboard](https://github.com/jorgo-qirjaj/streamlit-dashboard-waze-pm)
-(same layout, colors, and "for PMs" notes) on top of this project's
-from-scratch model, segments, and monitoring.
-
-![The console's Overview page](docs/images/console-overview.png)
+and the API. Every number on screen comes from this project's from-scratch
+model, segments, and monitoring code, and each page ends in plain-language
+notes for the PM.
 
 | Section | Page | What it answers | Built on |
 | --- | --- | --- | --- |
@@ -225,19 +232,43 @@ from-scratch model, segments, and monitoring.
 | Trust | Monitoring | Live batches through the API, the alert rules, input drift, and what-if scenarios (a seasonal dip, a unit bug) | `service`, `monitoring`, `docs/OPERATIONS.md` |
 
 The users shown are the 3,575 sealed test users, standing in for one month
-of new users. To run it (needs the Waze CSV and the trained bundle):
+of new users.
+
+**The live app** (https://waze-retention-console.streamlit.app) runs on Streamlit Community Cloud from
+`app/hosted.py`. The repository still holds no data. On its first start the
+hosted app:
+
+- downloads `waze_dataset.csv` from Kaggle and keeps it only if its SHA-256
+  matches the pinned checksum, so it shows exactly the results reported here;
+- trains the promoted model, as `scripts/train_churn_model.py` does;
+- runs the churn API inside the app's own server, so every page works as it
+  does locally, Monitoring included.
+
+The code is in `src/dsm_project/console/hosted.py`, tested in
+`tests/test_console_hosted.py`. Batches sent from Monitoring are logged on
+that server only, and the log starts empty whenever the app restarts.
+
+### Run the console yourself
+
+1. Download `waze_dataset.csv` from its [Kaggle page](https://www.kaggle.com/datasets/ayoreynolds/google-advanced-data-analytics-waze-dataset) (a free
+   Kaggle account is needed) and save it as `data/local/waze_dataset.csv`.
+   The loader checks the file's SHA-256, so a different version is refused
+   with a clear message.
+2. From the repository root:
 
 ```bash
-uv run python scripts/run_console.py    # API on :8000, console on http://localhost:8501
+uv sync --locked                             # the exact environment
+uv run python scripts/train_churn_model.py   # build the model bundle from the data
+uv run python scripts/run_console.py         # start the API and open http://localhost:8501
 ```
 
-The script starts the churn API, waits for `/health`, and opens the console;
-stopping it stops both. Without the API the console still works, except for
-Monitoring, and scores lookups locally without logging them. The Model
-Evidence page reads [`reports/model_evidence.json`](reports/model_evidence.json),
-which `uv run python scripts/build_model_evidence.py` regenerates (about two
-minutes). The console reads the Waze data, so it is meant to run locally and
-is not deployed. Its code is in `app/` (pages) and `src/dsm_project/console/`
+`run_console.py` starts the churn API, waits for `/health`, and opens the
+console in the browser; Ctrl+C stops both. Without the API the console still
+works, except for Monitoring, and scores lookups locally without logging
+them. The Model Evidence page reads
+[`reports/model_evidence.json`](reports/model_evidence.json), which
+`uv run python scripts/build_model_evidence.py` regenerates (about two
+minutes). The code is in `app/` (pages) and `src/dsm_project/console/`
 (everything the pages compute, tested in `tests/test_console.py`, including
 every page rendered on the fixture data).
 
@@ -249,7 +280,7 @@ from the pinned one. CI uses small constructed fixtures instead.
 
 | Dataset | Source and license | How to get it | Card |
 | --- | --- | --- | --- |
-| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download the Waze churn dataset from Kaggle and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
+| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download `waze_dataset.csv` from [Kaggle](https://www.kaggle.com/datasets/ayoreynolds/google-advanced-data-analytics-waze-dataset) and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
 | California housing (1990 census) | Public census statistics via StatLib and scikit-learn | `uv run python scripts/download_california_housing.py` | [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) |
 | Wine recognition | UCI Machine Learning Repository (CC BY 4.0), bundled with scikit-learn | Nothing to download | [`configs/project.toml`](configs/project.toml) |
 
@@ -327,14 +358,14 @@ Every public class and function has a NumPy-style docstring.
 | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) | Provenance, schema, validation, privacy and limits of each dataset |
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | The promoted model: intended use, test results by segment, monitoring, rollback |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Service objectives, alerts, deployment, and a recorded incident drill |
-| [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | What `v1.0.0` contains, and its source, data, configuration and model identity |
+| [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | What the final release (`v1.0.1`) contains, and its source, data, configuration and model identity |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`docs/COURSE_PACKAGE_PROVENANCE.md`](docs/COURSE_PACKAGE_PROVENANCE.md) | What came from the course template and what I built |
 | [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) | The course requirements, each with its evidence |
 
 ## Status
 
-Complete. `v1.0.0` is the final submission: all ten case studies, the
+Complete. `v1.0.1` is the final submission: all ten case studies, the
 package, the promoted model, the API, the Streamlit console, and the model
 and operations documentation, re-checked from a fresh clone. What the release
 contains and how to recover its exact source, data, configuration and model

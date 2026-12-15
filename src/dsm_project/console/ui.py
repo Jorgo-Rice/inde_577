@@ -1,9 +1,8 @@
 """Streamlit building blocks shared by every console page.
 
-The visual language follows the original Waze dashboard: a centered title
-with a one-line subtitle, a row of KPI tiles, and short plain-language notes
-for product managers. Data and models are loaded once per session through
-Streamlit's caches.
+Every page shares one layout: a centered title with a one-line subtitle, a
+row of KPI tiles, and short plain-language notes for product managers. Data
+and models are loaded once per session through Streamlit's caches.
 """
 
 from __future__ import annotations
