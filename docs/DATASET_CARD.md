@@ -15,7 +15,8 @@
 - **License or access agreement:** Public Kaggle dataset. Its use for this
   project, including the fact that it is synthetic, was approved by the
   course instructor. The CSV is not redistributed here; only a constructed
-  fixture is committed.
+  fixture is committed. The hosted console downloads it from the Kaggle page
+  on its own server at start-up and checks the checksum below.
 - **Immutable version:** SHA-256
   `958330c5395239d55c4263e6603b60c8c673b28bbfd17ff4477a74c1449d228d`
   (14,999 rows, 13 columns). The adapter refuses any file with a different

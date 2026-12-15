@@ -2,8 +2,11 @@
 
 ## v1.0.1 (December 15, 2026): final submission
 
-Same code, model and results as v1.0.0. The README now introduces the Waze
-Retention Console at the top, with its screenshot.
+Same model and results as v1.0.0. The Waze Retention Console is now online
+at https://waze-retention-console.streamlit.app: a hosted entry point (`app/hosted.py`) downloads the Waze data from
+Kaggle, checks its pinned checksum, trains the model and starts the API on its
+first start. The README introduces the console at the top, with its
+screenshot and the steps to run it locally.
 
 The complete project as submitted for INDE 577 / CMOR 438: the `dsm_project`
 package, ten case-study notebooks, the promoted Waze churn model with its API
@@ -27,8 +30,8 @@ release with SHA-256 checksums.
   monitoring summaries, an [operations plan](OPERATIONS.md), and a
   rehearsed incident drill.
 - **The Waze Retention Console,** a six-page Streamlit app for the product
-  manager (README, "The Waze Retention Console").
-- **824 tests** (4 skipped by design), including every notebook and every
+  manager, live at https://waze-retention-console.streamlit.app (README, "The Waze Retention Console").
+- **832 tests** (4 skipped by design), including every notebook and every
   console page, run in CI on every push.
 
 ### Identity of this release

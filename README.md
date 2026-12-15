@@ -6,11 +6,12 @@ Learning** (Fall 2026, Dr. Randy R. Davila), built on the course
 
 **Author:** Jorgo Qirjaj
 
-**The app:** the [Waze Retention Console](#the-waze-retention-console), a
-six-page Streamlit app that puts the churn model in front of a product
-manager. It runs on your own machine: download the Waze data from Kaggle, then
-run three commands ([how](#run-the-console-yourself)). It is not hosted
-online, because this repository does not redistribute the data.
+**The app:** the [Waze Retention Console](https://waze-retention-console.streamlit.app), a six-page Streamlit
+app that puts the churn model in front of a product manager. Open it in the
+browser; nothing to install. After a quiet spell the first visit takes about a
+minute, while it downloads the data from Kaggle and trains the model. It also
+runs on your own machine ([how](#run-the-console-yourself)), and its pages are
+described [below](#the-waze-retention-console).
 
 ![The Waze Retention Console's Overview page](docs/images/console-overview.png)
 
@@ -232,6 +233,20 @@ notes for the PM.
 
 The users shown are the 3,575 sealed test users, standing in for one month
 of new users.
+
+**The live app** (https://waze-retention-console.streamlit.app) runs on Streamlit Community Cloud from
+`app/hosted.py`. The repository still holds no data. On its first start the
+hosted app:
+
+- downloads `waze_dataset.csv` from Kaggle and keeps it only if its SHA-256
+  matches the pinned checksum, so it shows exactly the results reported here;
+- trains the promoted model, as `scripts/train_churn_model.py` does;
+- runs the churn API inside the app's own server, so every page works as it
+  does locally, Monitoring included.
+
+The code is in `src/dsm_project/console/hosted.py`, tested in
+`tests/test_console_hosted.py`. Batches sent from Monitoring are logged on
+that server only, and the log starts empty whenever the app restarts.
 
 ### Run the console yourself
 
