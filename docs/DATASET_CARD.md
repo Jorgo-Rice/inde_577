@@ -7,7 +7,9 @@
   analysis training material; distributed publicly on Kaggle.
 - **Retrieval:** Downloaded from Kaggle by the author, who had already
   explored it (EDA, feature engineering, and library tree models) before this
-  project. Local copy: `data/local/waze_dataset.csv`.
+  project. Local copy: `data/local/waze_dataset.csv`. Available from
+  [Kaggle](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset) as `waze_dataset.csv` (the synthetic dataset of Google's
+  "Get Started with Python" course, created in partnership with Waze).
 - **License or access agreement:** Public Kaggle dataset. Its use for this
   project, including the fact that it is synthetic, was approved by the
   course instructor. The CSV is not redistributed here; only a constructed
@@ -17,7 +19,7 @@
   (14,999 rows, 13 columns). The adapter refuses any file with a different
   checksum.
 
-**To reproduce:** download the CSV from the Kaggle page, save it as
+**To reproduce:** download the CSV from the [Kaggle page](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset), save it as
 `data/local/waze_dataset.csv`, and run
 `uv run pytest tests/test_waze_data.py`. The checksum test confirms you have
 the same version.

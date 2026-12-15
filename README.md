@@ -8,8 +8,9 @@ Learning** (Fall 2026, Dr. Randy R. Davila), built on the course
 
 **The app:** the [Waze Retention Console](#the-waze-retention-console), a
 six-page Streamlit app that puts the churn model in front of a product
-manager. It runs locally with one command, because it reads the Waze data,
-which this repository does not redistribute.
+manager. It runs on your own machine: download the Waze data from Kaggle, then
+run three commands ([how](#run-the-console-yourself)). It is not hosted
+online, because this repository does not redistribute the data.
 
 ![The Waze Retention Console's Overview page](docs/images/console-overview.png)
 
@@ -230,19 +231,29 @@ notes for the PM.
 | Trust | Monitoring | Live batches through the API, the alert rules, input drift, and what-if scenarios (a seasonal dip, a unit bug) | `service`, `monitoring`, `docs/OPERATIONS.md` |
 
 The users shown are the 3,575 sealed test users, standing in for one month
-of new users. To run it (needs the Waze CSV and the trained bundle):
+of new users.
+
+### Run the console yourself
+
+1. Download `waze_dataset.csv` from its [Kaggle page](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset) (a free
+   Kaggle account is needed) and save it as `data/local/waze_dataset.csv`.
+   The loader checks the file's SHA-256, so a different version is refused
+   with a clear message.
+2. From the repository root:
 
 ```bash
-uv run python scripts/run_console.py    # API on :8000, console on http://localhost:8501
+uv sync --locked                             # the exact environment
+uv run python scripts/train_churn_model.py   # build the model bundle from the data
+uv run python scripts/run_console.py         # start the API and open http://localhost:8501
 ```
 
-The script starts the churn API, waits for `/health`, and opens the console;
-stopping it stops both. Without the API the console still works, except for
-Monitoring, and scores lookups locally without logging them. The Model
-Evidence page reads [`reports/model_evidence.json`](reports/model_evidence.json),
-which `uv run python scripts/build_model_evidence.py` regenerates (about two
-minutes). The console reads the Waze data, so it is meant to run locally and
-is not deployed. Its code is in `app/` (pages) and `src/dsm_project/console/`
+`run_console.py` starts the churn API, waits for `/health`, and opens the
+console in the browser; Ctrl+C stops both. Without the API the console still
+works, except for Monitoring, and scores lookups locally without logging
+them. The Model Evidence page reads
+[`reports/model_evidence.json`](reports/model_evidence.json), which
+`uv run python scripts/build_model_evidence.py` regenerates (about two
+minutes). The code is in `app/` (pages) and `src/dsm_project/console/`
 (everything the pages compute, tested in `tests/test_console.py`, including
 every page rendered on the fixture data).
 
@@ -254,7 +265,7 @@ from the pinned one. CI uses small constructed fixtures instead.
 
 | Dataset | Source and license | How to get it | Card |
 | --- | --- | --- | --- |
-| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download the Waze churn dataset from Kaggle and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
+| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download `waze_dataset.csv` from [Kaggle](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset) and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
 | California housing (1990 census) | Public census statistics via StatLib and scikit-learn | `uv run python scripts/download_california_housing.py` | [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) |
 | Wine recognition | UCI Machine Learning Repository (CC BY 4.0), bundled with scikit-learn | Nothing to download | [`configs/project.toml`](configs/project.toml) |
 
