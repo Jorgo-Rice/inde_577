@@ -6,6 +6,13 @@ Learning** (Fall 2026, Dr. Randy R. Davila), built on the course
 
 **Author:** Jorgo Qirjaj
 
+**The app:** the [Waze Retention Console](#the-waze-retention-console), a
+six-page Streamlit app that puts the churn model in front of a product
+manager. It runs locally with one command, because it reads the Waze data,
+which this repository does not redistribute.
+
+![The Waze Retention Console's Overview page](docs/images/console-overview.png)
+
 ## Project goals
 
 **Waze churn risk.** Which Waze users are about to churn, and how many of them
@@ -23,7 +30,8 @@ the course's standards:
    sealed test set once, report uncertainty, and compare against baselines.
 4. **Ship it as a small, reproducible system:** a versioned model, an API with
    a prediction log and monitoring, a model card, an operations plan, CI, and
-   a Streamlit console that puts it all in front of the PM.
+   the [Waze Retention Console](#the-waze-retention-console) that puts it all
+   in front of the PM.
 
 A second dataset, California housing, carries the regression algorithms
 (linear regression and regression trees), because Waze has no honest
@@ -208,12 +216,9 @@ Every score is written to `artifacts/predictions.sqlite`, summarized at
 ## The Waze Retention Console
 
 A six-page Streamlit app for the product manager, built on the promoted model
-and the API. It rebuilds my earlier
-[Waze PM dashboard](https://github.com/jorgo-qirjaj/streamlit-dashboard-waze-pm)
-(same layout, colors, and "for PMs" notes) on top of this project's
-from-scratch model, segments, and monitoring.
-
-![The console's Overview page](docs/images/console-overview.png)
+and the API. Every number on screen comes from this project's from-scratch
+model, segments, and monitoring code, and each page ends in plain-language
+notes for the PM.
 
 | Section | Page | What it answers | Built on |
 | --- | --- | --- | --- |
@@ -327,14 +332,14 @@ Every public class and function has a NumPy-style docstring.
 | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md), [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) | Provenance, schema, validation, privacy and limits of each dataset |
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | The promoted model: intended use, test results by segment, monitoring, rollback |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Service objectives, alerts, deployment, and a recorded incident drill |
-| [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | What `v1.0.0` contains, and its source, data, configuration and model identity |
+| [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) | What the final release (`v1.0.1`) contains, and its source, data, configuration and model identity |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`docs/COURSE_PACKAGE_PROVENANCE.md`](docs/COURSE_PACKAGE_PROVENANCE.md) | What came from the course template and what I built |
 | [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) | The course requirements, each with its evidence |
 
 ## Status
 
-Complete. `v1.0.0` is the final submission: all ten case studies, the
+Complete. `v1.0.1` is the final submission: all ten case studies, the
 package, the promoted model, the API, the Streamlit console, and the model
 and operations documentation, re-checked from a fresh clone. What the release
 contains and how to recover its exact source, data, configuration and model

@@ -1,8 +1,8 @@
 """Plotly figures for the retention console, with one fixed color scheme.
 
 Colors are locked so a category never changes color between charts:
-retained users are always blue and churned users always orange (as in the
-original Waze dashboard), and each behavior segment keeps its own color.
+retained users are always blue and churned users always orange, and each
+behavior segment keeps its own color.
 """
 
 from __future__ import annotations

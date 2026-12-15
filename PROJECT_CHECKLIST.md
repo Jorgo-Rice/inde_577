@@ -2,7 +2,7 @@
 
 Status of the course requirements, with where the evidence lives. The course's
 own requirement documents are in [`docs/course/`](docs/course/README.md).
-Every item is complete as of the `v1.0.0` release.
+Every item is complete as of the `v1.0.1` release.
 
 ## Required replacements
 
@@ -78,6 +78,6 @@ Every item is complete as of the `v1.0.0` release.
 - [x] Limitations, responsible use, rollback, and incident response are written.
       (`docs/MODEL_CARD.md`, `docs/OPERATIONS.md`)
 - [x] The final release identifies source, data, configuration, and model versions.
-      (the `v1.0.0` tag and GitHub release; `docs/RELEASE_NOTES.md`, "Identity
+      (the `v1.0.1` tag and GitHub release; `docs/RELEASE_NOTES.md`, "Identity
       of this release"; the tag is checked against the package version in
       `.github/workflows/release.yml` and `tests/test_repository_contract.py`)

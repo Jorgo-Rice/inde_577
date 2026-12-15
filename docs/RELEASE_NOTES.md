@@ -1,6 +1,9 @@
 # Release notes
 
-## v1.0.0 (December 2026): final submission
+## v1.0.1 (December 15, 2026): final submission
+
+Same code, model and results as v1.0.0. The README now introduces the Waze
+Retention Console at the top, with its screenshot.
 
 The complete project as submitted for INDE 577 / CMOR 438: the `dsm_project`
 package, ten case-study notebooks, the promoted Waze churn model with its API
@@ -25,7 +28,7 @@ release with SHA-256 checksums.
   rehearsed incident drill.
 - **The Waze Retention Console,** a six-page Streamlit app for the product
   manager (README, "The Waze Retention Console").
-- **823 tests** (4 skipped by design), including every notebook and every
+- **824 tests** (4 skipped by design), including every notebook and every
   console page, run in CI on every push.
 
 ### Identity of this release
@@ -34,8 +37,8 @@ Everything needed to recover what was evaluated:
 
 | Item | Value | Where it is recorded |
 | --- | --- | --- |
-| Source | Tag `v1.0.0` | The GitHub release; the bundle's `source_revision` when rebuilt from the tag |
-| Package | `dsm-final-project` 1.0.0 (`dsm_project.__version__`) | `pyproject.toml`; wheel and source archive attached to the release with `SHA256SUMS` |
+| Source | Tag `v1.0.1` | The GitHub release; the bundle's `source_revision` when rebuilt from the tag |
+| Package | `dsm-final-project` 1.0.1 (`dsm_project.__version__`) | `pyproject.toml`; wheel and source archive attached to the release with `SHA256SUMS` |
 | Environment | Python 3.12, every dependency pinned | `uv.lock`, installed with `uv sync --locked` |
 | Waze data | `data/local/waze_dataset.csv`, SHA-256 `958330c5395239d55c4263e6603b60c8c673b28bbfd17ff4477a74c1449d228d` (not redistributed) | `configs/waze.toml`, checked by the loader; [dataset card](DATASET_CARD.md) |
 | California data | SHA-256 `4d4ad31965fc83fe6eb796eeabad4040bb82395b52d3d52a4a11df25a32c5771` (public, downloaded by script) | `configs/california.toml`; [dataset card](DATASET_CARD_CALIFORNIA.md) |
@@ -70,3 +73,8 @@ uv run pytest -q                         # notebooks that need the Waze CSV are 
 uv run python scripts/smoke_test.py
 uv run python scripts/incident_drill.py
 ```
+
+## v1.0.0 (December 10, 2026)
+
+The first complete release. Superseded by v1.0.1, which changes only
+documentation; the code, model and results are identical.
