@@ -86,13 +86,17 @@ flagged, mean probability 0.179). For the score-drift check it also compares
 the three main drivers of the last 500 logged users with the development
 users by population stability index (PSI, on development deciles: below 0.1
 stable, 0.1 to 0.25 moderate, above 0.25 major). PSI is a diagnostic, not an
-alert. The page can send two what-if batches, and on the real test users
-they behave as the table predicts:
+alert. The page can send two what-if batches. On the real test users,
+each sent to an empty log, they behave as the table predicts. Mixed into
+normal traffic their effect on the log-wide alerts is diluted, and the
+drift table is what shows them first:
 
 - *Seasonal dip* (app opens, drives, and days halved): the share flagged
   roughly doubles and the mean probability rises, so flag-rate and score
-  drift fire while every input stays in range. That points to a change in
-  users: confirm it with the PM before acting.
+  drift fire while every input stays in range. After a typical batch of the
+  same size, the alerts can stay green, but active days show a major shift
+  (PSI about 0.36). That points to a change in users: confirm it with the PM
+  before acting.
 - *Unit bug* (kilometers logged as meters): every user is out of range and
   nearly every score goes to 1, so out-of-range fires together with flag
   rate and score drift. Out-of-range is what marks it as a data problem.
