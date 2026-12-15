@@ -235,7 +235,7 @@ of new users.
 
 ### Run the console yourself
 
-1. Download `waze_dataset.csv` from its [Kaggle page](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset) (a free
+1. Download `waze_dataset.csv` from its [Kaggle page](https://www.kaggle.com/datasets/ayoreynolds/google-advanced-data-analytics-waze-dataset) (a free
    Kaggle account is needed) and save it as `data/local/waze_dataset.csv`.
    The loader checks the file's SHA-256, so a different version is refused
    with a clear message.
@@ -265,7 +265,7 @@ from the pinned one. CI uses small constructed fixtures instead.
 
 | Dataset | Source and license | How to get it | Card |
 | --- | --- | --- | --- |
-| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download `waze_dataset.csv` from [Kaggle](https://www.kaggle.com/datasets/fatemehsheybani/waze-dataset) and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
+| Waze user churn (synthetic) | Created by Waze with Google as churn-analysis training material and distributed publicly on Kaggle; use approved by the instructor; not redistributed here | Download `waze_dataset.csv` from [Kaggle](https://www.kaggle.com/datasets/ayoreynolds/google-advanced-data-analytics-waze-dataset) and save it as `data/local/waze_dataset.csv` | [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) |
 | California housing (1990 census) | Public census statistics via StatLib and scikit-learn | `uv run python scripts/download_california_housing.py` | [`docs/DATASET_CARD_CALIFORNIA.md`](docs/DATASET_CARD_CALIFORNIA.md) |
 | Wine recognition | UCI Machine Learning Repository (CC BY 4.0), bundled with scikit-learn | Nothing to download | [`configs/project.toml`](configs/project.toml) |
 
